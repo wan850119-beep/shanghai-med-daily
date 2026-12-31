@@ -352,7 +352,7 @@ def prepare_images(data, raw_items, day_index):
     os.makedirs("docs/assets", exist_ok=True)
 
     s1_bytes = (
-        fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall")
+        fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="wide")
         or fetch_bing_cn_image("上海 风景 阳光 摄影")
         or fetch_bing_wallpaper(0)
     )
@@ -371,9 +371,9 @@ def prepare_images(data, raw_items, day_index):
     s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
     s3_bytes = (
         fetch_article_og_image(s3_link)
-        or fetch_bing_cn_image(f"{s3_title} 医院 医学 摄影", aspect="tall")
+        or fetch_bing_cn_image(f"{s3_title} 医院 医学 摄影", aspect="wide")
         or fetch_bing_cn_image("中国 医学科研 实验室 显微镜")
-        or fetch_openverse_medical_fallback("medical laboratory science", aspect="tall")
+        or fetch_openverse_medical_fallback("medical laboratory science", aspect="wide")
         or fetch_openverse_medical_fallback("hospital medical research", aspect="wide")
         or fetch_bing_wallpaper(4)
     )
@@ -592,8 +592,9 @@ def render_newspaper(data, raw_items, day_index, out_png="daily_card.png"):
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 780, "height": 1100}, device_scale_factor=2)
-        page.set_content(html, wait_until="load")
+        page = browser.new_page(viewport={"width": 460, "height": 1200}, device_scale_factor=2)
+        page.set_content(html, wait_until="networkidle")
+        page.wait_for_timeout(800)
         page.locator("#newspaper").screenshot(path=out_png)
         if os.path.getsize(out_png) > 1_900_000:
             out_jpg = out_png.replace(".png", ".jpg")
