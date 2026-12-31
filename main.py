@@ -16,9 +16,15 @@ from playwright.sync_api import sync_playwright
 
 WEBHOOK_URL = os.environ["WECOM_WEBHOOK_URL"]
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "").strip()
-LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com").strip()
-LLM_MODEL = os.environ.get("LLM_MODEL", "deepseek-chat").strip()
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/").strip()
+RAW_LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-2.5-flash").strip()
 PAGES_URL = os.environ.get("PAGES_URL", "").strip()
+
+# 防呆纠错：如果 LLM_MODEL 误填了网址或密钥，自动纠正为 gemini-2.5-flash
+if not RAW_LLM_MODEL or RAW_LLM_MODEL.startswith(("http", "AQ.", "AIza", "sk-")) or " " in RAW_LLM_MODEL:
+    LLM_MODEL = "gemini-2.5-flash"
+else:
+    LLM_MODEL = RAW_LLM_MODEL
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -77,7 +83,6 @@ FESTIVALS = {
     (12, 25): ("圣诞冬日", "岁末聚会增多，宜防风保暖、温茶消食；忌贪杯受寒"),
 }
 
-# 2026-2027 中国传统农历节日精确公历映射
 LUNAR_FESTIVALS = {
     (2026, 2, 16): ("除夕守岁", "辞旧迎新，宜年夜饭七分饱、按时服药；忌通宵熬夜"),
     (2026, 2, 17): ("春节新春", "恭贺新春，宜防寒防流感、山楂陈皮解腻；忌暴饮暴食"),
@@ -98,7 +103,6 @@ LUNAR_FESTIVALS = {
 
 
 def get_calendar_context(target_dt):
-    """按目标发布日期（次日）计算节气与节日特别主题"""
     y, m, d = target_dt.year, target_dt.month, target_dt.day
     current_term = SOLAR_TERMS[-1]
     exact_term = None
@@ -170,7 +174,7 @@ def download_valid_image(url):
         return None
     try:
         r = requests.get(url, headers=HEADERS, timeout=12)
-        if r.status_code == 200 and "image" in r.headers.get("Content-Type", "").lower() and len(r.content) > 12000:
+        if r.status_code == 200 and "image" in r.headers.get("Content-Type", "").lower() and len(r.content) > 10000:
             return r.content
     except Exception:
         pass
@@ -198,16 +202,30 @@ def fetch_article_og_image(article_url):
 
 def fetch_bing_cn_image(query, aspect="wide"):
     qft = "+filterui:aspect-wide" if aspect == "wide" else "+filterui:aspect-tall"
-    url = f"https://cn.bing.com/images/search?q={urllib.parse.quote(query)}&qft={urllib.parse.quote(qft)}&form=HDRSC2"
+    for host in ("https://cn.bing.com", "https://www.bing.com"):
+        url = f"{host}/images/search?q={urllib.parse.quote(query)}&qft={urllib.parse.quote(qft)}&form=HDRSC2"
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=12)
+            murls = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text) or re.findall(r'"murl":"(https?://[^"]+?)"', r.text)
+            candidates = murls[:10]
+            random.shuffle(candidates)
+            for img_url in candidates[:4]:
+                img = download_valid_image(img_url)
+                if img:
+                    return img
+        except Exception:
+            continue
+    return None
+
+
+def fetch_bing_wallpaper(idx_offset=0):
+    """终极保底：必应每日精选高清摄影（永不留白）"""
     try:
-        r = requests.get(url, headers=HEADERS, timeout=12)
-        murls = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text) or re.findall(r'"murl":"(https?://[^"]+?)"', r.text)
-        candidates = murls[:10]
-        random.shuffle(candidates)
-        for img_url in candidates[:5]:
-            img = download_valid_image(img_url)
-            if img:
-                return img
+        url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN"
+        imgs = requests.get(url, headers=HEADERS, timeout=12).json().get("images", [])
+        if imgs:
+            chosen = imgs[idx_offset % len(imgs)]
+            return download_valid_image("https://www.bing.com" + chosen["url"])
     except Exception:
         pass
     return None
@@ -217,14 +235,14 @@ def prepare_images(data, raw_items, day_index):
     web_imgs, data_uri_imgs = {}, {}
     os.makedirs("docs/assets", exist_ok=True)
 
-    s1_bytes = fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall")
+    s1_bytes = fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall") or fetch_bing_wallpaper(0)
     s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 微创手术")
     s2_link = raw_items[1]["link"] if len(raw_items) > 1 else ""
-    s2_bytes = fetch_article_og_image(s2_link) or fetch_bing_cn_image(s2_title, aspect="wide") or fetch_bing_cn_image("中国 医院 手术室 医生 实景", aspect="wide")
+    s2_bytes = fetch_article_og_image(s2_link) or fetch_bing_cn_image(s2_title, aspect="wide") or fetch_bing_cn_image("中国 医院 医生 实景", aspect="wide") or fetch_bing_wallpaper(2)
 
     s3_title = data.get("sec3", {}).get("lead", {}).get("title", "中国 医学科研 实验室")
     s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
-    s3_bytes = fetch_article_og_image(s3_link) or fetch_bing_cn_image(s3_title, aspect="tall") or fetch_bing_cn_image("医学研究 显微镜 实验室 医生", aspect="tall")
+    s3_bytes = fetch_article_og_image(s3_link) or fetch_bing_cn_image(s3_title, aspect="tall") or fetch_bing_cn_image("医学研究 显微镜 实验室", aspect="tall") or fetch_bing_wallpaper(4)
 
     for key, img_bytes in [("sec1", s1_bytes), ("sec2", s2_bytes), ("sec3", s3_bytes)]:
         if img_bytes:
@@ -240,31 +258,36 @@ def prepare_images(data, raw_items, day_index):
 
 
 def call_llm_raw(prompt):
-    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口"""
-    try:
-        client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
-        resp = client.chat.completions.create(
-            model=LLM_MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.35,
-        )
-        return resp.choices[0].message.content.strip()
-    except Exception as e1:
-        print(f"OpenAI 兼容接口调用失败: {e1}")
+    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口（自动尝试候选模型）"""
+    models_to_try = [LLM_MODEL]
+    for m in ("gemini-2.5-flash", "gemini-2.0-flash"):
+        if m not in models_to_try and ("generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini")):
+            models_to_try.append(m)
 
-    if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
+    # 1. 先尝试 OpenAI 兼容接口
+    for m in models_to_try:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent?key={LLM_API_KEY}"
-            r = requests.post(
-                url,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=45,
+            client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
+            resp = client.chat.completions.create(
+                model=m,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.35,
             )
-            r.raise_for_status()
-            data = r.json()
-            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-        except Exception as e2:
-            print(f"Gemini 原生接口调用也失败: {e2}")
+            return resp.choices[0].message.content.strip()
+        except Exception as e1:
+            print(f"OpenAI 兼容接口调用失败 ({m}): {e1}")
+
+    # 2. 降级尝试 Gemini 原生 REST 接口并打印具体报错
+    if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
+        for m in models_to_try:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={LLM_API_KEY}"
+                r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=45)
+                if r.status_code == 200:
+                    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                print(f"Gemini 原生接口返回 {r.status_code} ({m}): {r.text[:260]}")
+            except Exception as e2:
+                print(f"Gemini 原生接口异常 ({m}): {e2}")
     return None
 
 
@@ -453,7 +476,6 @@ def push_to_wecom(img_path, date_str):
 
 if __name__ == "__main__":
     tz_cn = datetime.timezone(datetime.timedelta(hours=8))
-    # 每晚定时生成的是「第二天（明天）」的早报内容
     target_dt = datetime.datetime.now(tz_cn) + datetime.timedelta(days=1)
     weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
     cn_date = f"{target_dt.year}年{target_dt.month}月{target_dt.day}日"
