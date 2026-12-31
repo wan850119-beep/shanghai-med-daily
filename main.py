@@ -207,11 +207,13 @@ def fetch_article_og_image(article_url):
 
 
 def fetch_bing_cn_image(query, aspect=None):
-    qft = ""
+    # 过滤掉纯文字海报/攻略图，优先抓实景摄影
+    qft_parts = ["+filterui:photo-photo"]
     if aspect == "wide":
-        qft = "&qft=" + urllib.parse.quote("+filterui:aspect-wide")
+        qft_parts.append("+filterui:aspect-wide")
     elif aspect == "tall":
-        qft = "&qft=" + urllib.parse.quote("+filterui:aspect-tall")
+        qft_parts.append("+filterui:aspect-tall")
+    qft = "&qft=" + urllib.parse.quote("".join(qft_parts))
 
     for host in ("https://cn.bing.com", "https://www.bing.com"):
         url = f"{host}/images/search?q={urllib.parse.quote(query)}{qft}&form=HDRSC2"
@@ -271,23 +273,23 @@ def prepare_images(data, raw_items, day_index):
         or fetch_bing_wallpaper(0)
     )
 
-    # 版块二：优先抓原文配图 -> 必应搜新闻标题 -> 必应搜中国医院临床 -> Openverse 医疗保底
+    # 版块二：优先抓原文配图 -> 必应搜新闻标题+实景 -> 必应搜中国医院临床 -> Openverse 医疗保底
     s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 微创手术")
     s2_link = raw_items[1]["link"] if len(raw_items) > 1 else ""
     s2_bytes = (
         fetch_article_og_image(s2_link)
-        or fetch_bing_cn_image(s2_title, aspect="wide")
+        or fetch_bing_cn_image(f"{s2_title} 实景 摄影", aspect="wide")
         or fetch_bing_cn_image("中国 三甲医院 医生 临床 实景")
         or fetch_openverse_medical_fallback("hospital surgery clinic", aspect="wide")
     )
 
-    # 版块三：优先抓原文配图 -> 必应搜前沿标题 -> 必应搜医学科研 -> Openverse 科研保底
+    # 版块三：优先抓原文配图 -> 必应搜前沿标题+科研实景 -> 必应搜医学科研 -> Openverse 科研保底
     s3_title = data.get("sec3", {}).get("lead", {}).get("title", "中国 医学科研 实验室")
     s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
     s3_bytes = (
         fetch_article_og_image(s3_link)
-        or fetch_bing_cn_image(s3_title, aspect="tall")
-        or fetch_bing_cn_image("中国 医学科研 实验室 显微镜")
+        or fetch_bing_cn_image(f"{s3_title} 医学 实景 摄影", aspect="tall")
+        or fetch_bing_cn_image("中国 医学科研 实验室 显微镜 摄影")
         or fetch_openverse_medical_fallback("medical laboratory microscope", aspect="tall")
     )
 
@@ -305,33 +307,38 @@ def prepare_images(data, raw_items, day_index):
 
 
 def call_llm_raw(prompt):
-    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口（自动适配最新 Gemini 3.5/3.8 模型）"""
+    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口（强制 JSON 输出）"""
     models_to_try = [LLM_MODEL]
     if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
         for m in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
             if m not in models_to_try:
                 models_to_try.append(m)
 
-    # 1. 先尝试 OpenAI 兼容接口
+    # 1. 先尝试 OpenAI 兼容接口（开启 json_object 强制合法 JSON）
     for m in models_to_try:
         try:
             client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
             resp = client.chat.completions.create(
                 model=m,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.35,
+                temperature=0.3,
+                response_format={"type": "json_object"},
             )
             print(f"✅ OpenAI 兼容接口调用成功 ({m})")
             return resp.choices[0].message.content.strip()
         except Exception as e1:
             print(f"OpenAI 兼容接口调用失败 ({m}): {e1}")
 
-    # 2. 降级尝试 Gemini 原生 REST 接口
+    # 2. 降级尝试 Gemini 原生 REST 接口（开启 application/json）
     if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
         for m in models_to_try:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={LLM_API_KEY}"
-                r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=45)
+                payload = {
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
+                }
+                r = requests.post(url, json=payload, timeout=45)
                 if r.status_code == 200:
                     print(f"✅ Gemini 原生接口调用成功 ({m})")
                     return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -339,6 +346,18 @@ def call_llm_raw(prompt):
             except Exception as e2:
                 print(f"Gemini 原生接口异常 ({m}): {e2}")
     return None
+
+
+def parse_llm_json(text):
+    """强容错 JSON 解析：自动剥离 Markdown 包裹与尾随逗号"""
+    text = text.strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        text = text[start : end + 1]
+    # 清理常见的 JSON 尾随逗号错误，如 ,} 或 ,]
+    text = re.sub(r",\s*([}\]])", r"\1", text)
+    return json.loads(text)
 
 
 def build_fallback(cfg, raw_items, date_info, cal_ctx):
@@ -414,7 +433,7 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
     prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。本期早报发布日期是 {date_info['date_line']}，对应节点/节气：【{theme} / {term}】。
 核心采编风格：{cfg['editorial_style']}
 要求：文案必须精炼、有干货、绝不重复标题！版块一的4条【养生小贴士】必须包含“时令食疗/茶饮 + 起居护养 + 穴位/运动”，让普通人看了马上能用。
-严格输出纯 JSON（不要 Markdown 代码块）：
+请严格输出合法的 JSON 对象（所有键名和字符串都用双引号，不要尾随逗号，不要 Markdown 代码块）：
 {{
   "almanac_title": "【{theme} · 万年历】",
   "lunar_date": "写明 {date_info['cn_date']} 当天对应的农历日期（如 农历 丙午年冬月廿三）",
@@ -455,8 +474,7 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
     if not text:
         return fallback
     try:
-        text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        parsed = json.loads(text)
+        parsed = parse_llm_json(text)
         fallback.update(parsed)
         print("✅ 大模型精炼排版成功！")
         return fallback
