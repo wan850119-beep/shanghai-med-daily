@@ -6,6 +6,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import random
 import shutil
 import urllib.parse
 import feedparser
@@ -20,6 +21,13 @@ LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com").strip(
 LLM_MODEL = os.environ.get("LLM_MODEL", "deepseek-chat").strip()
 PAGES_URL = os.environ.get("PAGES_URL", "").strip()
 
+# 三个版块对应的 Openverse 正版摄影搜索词与画幅比例（免注册、免 Key）
+PHOTO_THEMES = {
+    "sec1": ("tall", ["tea cup wellness", "morning sunlight nature", "healthy tea", "park morning"]),
+    "sec2": ("wide", ["hospital doctor", "medical clinic", "stethoscope", "surgery hospital"]),
+    "sec3": ("tall", ["laboratory microscope", "medical research", "science laboratory", "medicine"]),
+}
+
 
 def load_config():
     with open("config.json", "r", encoding="utf-8") as f:
@@ -27,7 +35,6 @@ def load_config():
 
 
 def fetch_news(queries, limit=18):
-    """使用 Google News 中文区 RSS（GitHub 海外节点稳定可达）抓取真实上海医疗新闻"""
     items, seen = [], set()
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
@@ -38,7 +45,6 @@ def fetch_news(queries, limit=18):
             feed = feedparser.parse(resp.text)
             for entry in feed.entries[:8]:
                 raw_title = BeautifulSoup(entry.get("title", ""), "html.parser").get_text().strip()
-                # Google News 标题常带 " - 媒体名"，拆出来作为来源
                 if " - " in raw_title:
                     title, source = raw_title.rsplit(" - ", 1)
                 else:
@@ -55,27 +61,82 @@ def fetch_news(queries, limit=18):
     return items[:limit]
 
 
-def pick_local_images(day_index):
-    """自动扫描 assets/ 目录下的 sec1* / sec2* / sec3* 图片并按日期轮换"""
+def fetch_openverse_image(slot_key):
+    """免 Key 抓取 Openverse 正版高清摄影图"""
+    aspect, keywords = PHOTO_THEMES[slot_key]
+    query = random.choice(keywords)
+    url = (
+        f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(query)}"
+        f"&category=photograph&aspect_ratio={aspect}&page_size=15"
+    )
+    headers = {"User-Agent": "ShanghaiMedDaily/1.0"}
+    try:
+        resp = requests.get(url, headers=headers, timeout=15).json()
+        results = resp.get("results", [])
+        random.shuffle(results)
+        for item in results[:5]:
+            img_url = item.get("thumbnail") or item.get("url")
+            if not img_url:
+                continue
+            r = requests.get(img_url, headers=headers, timeout=15)
+            if r.status_code == 200 and len(r.content) > 8000:
+                print(f"🖼️ {slot_key} 已从 Openverse 获取美图 ({query})")
+                return r.content
+    except Exception as e:
+        print(f"Openverse 获取 {slot_key} 失败: {e}")
+    return None
+
+
+def fetch_bing_wallpaper():
+    """保底：免 Key 抓取必应近 8 天精选高清摄影"""
+    try:
+        url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN"
+        data = requests.get(url, timeout=12).json()
+        imgs = data.get("images", [])
+        if imgs:
+            chosen = random.choice(imgs)
+            img_url = "https://www.bing.com" + chosen["url"]
+            r = requests.get(img_url, timeout=15)
+            if r.status_code == 200:
+                return r.content
+    except Exception as e:
+        print(f"Bing 壁纸保底失败: {e}")
+    return None
+
+
+def prepare_images(day_index):
+    """优先 Openverse 主题美图 -> 其次必应精选壁纸 -> 最后本地 assets/ 图库"""
     web_imgs, data_uri_imgs = {}, {}
     os.makedirs("docs/assets", exist_ok=True)
+
     for key in ["sec1", "sec2", "sec3"]:
+        img_bytes = fetch_openverse_image(key) or fetch_bing_wallpaper()
+        if img_bytes:
+            out_path = os.path.join("docs/assets", f"{key}_daily.jpg")
+            with open(out_path, "wb") as f:
+                f.write(img_bytes)
+            web_imgs[key] = f"./assets/{key}_daily.jpg?d={day_index}"
+            b64 = base64.b64encode(img_bytes).decode("utf-8")
+            data_uri_imgs[key] = f"data:image/jpeg;base64,{b64}"
+            continue
+
         matches = sorted(
             f for f in glob.glob(f"assets/{key}*")
             if os.path.splitext(f)[1].lower() in {".jpg", ".jpeg", ".png", ".webp"}
         )
-        if not matches:
+        if matches:
+            chosen = matches[day_index % len(matches)]
+            filename = os.path.basename(chosen)
+            shutil.copyfile(chosen, os.path.join("docs/assets", filename))
+            web_imgs[key] = f"./assets/{filename}"
+            mime = mimetypes.guess_type(chosen)[0] or "image/jpeg"
+            with open(chosen, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("utf-8")
+            data_uri_imgs[key] = f"data:{mime};base64,{b64}"
+        else:
             web_imgs[key] = ""
             data_uri_imgs[key] = ""
-            continue
-        chosen = matches[day_index % len(matches)]
-        filename = os.path.basename(chosen)
-        shutil.copyfile(chosen, os.path.join("docs/assets", filename))
-        web_imgs[key] = f"./assets/{filename}"
-        mime = mimetypes.guess_type(chosen)[0] or "image/jpeg"
-        with open(chosen, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("utf-8")
-        data_uri_imgs[key] = f"data:{mime};base64,{b64}"
+
     return web_imgs, data_uri_imgs
 
 
@@ -188,16 +249,14 @@ def curate_with_llm(cfg, raw_items, date_info):
 
 def render_newspaper(data, day_index, out_png="daily_card.png"):
     os.makedirs("docs", exist_ok=True)
-    web_imgs, data_uri_imgs = pick_local_images(day_index)
+    web_imgs, data_uri_imgs = prepare_images(day_index)
 
-    # 写给 OPPO 手机微调页用的 data.json（使用相对路径图片）
     web_data = copy.deepcopy(data)
     web_data["images"] = web_imgs
     with open("docs/data.json", "w", encoding="utf-8") as f:
         json.dump(web_data, f, ensure_ascii=False, indent=2)
     shutil.copyfile("template.html", "docs/index.html")
 
-    # 写给 Playwright 本地截图用的 HTML（内嵌 base64 图片，100% 不裂图）
     render_data = copy.deepcopy(data)
     render_data["images"] = data_uri_imgs
     with open("template.html", "r", encoding="utf-8") as f:
