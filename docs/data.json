@@ -98,8 +98,8 @@
   },
   "footer_note": "数据整理：每日持续追踪 · 兼顾专业临床与市民科普，就医请遵医嘱",
   "images": {
-    "sec1": "",
-    "sec2": "",
-    "sec3": ""
+    "sec1": "./assets/sec1_daily.jpg?d=1",
+    "sec2": "./assets/sec2_daily.jpg?d=1",
+    "sec3": "./assets/sec3_daily.jpg?d=1"
   }
 }
