@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>资讯日报 · 上海版</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  :root {
+    --paper: #f6efe2;
+    --paper-card: #fbf6ec;
+    --red: #8f2d24;
+    --red-dark: #6f2019;
+    --ink: #2b211b;
+    --muted: #65584d;
+    --border: #cbb89d;
+    --tag-bg: #efe3cf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #e5dccb;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px 40px;
+  }
+  /* 手机端顶部操作栏（云端渲染时自动隐藏） */
+  .mobile-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 100;
+    width: 100%;
+    max-width: 780px;
+    background: rgba(43, 33, 27, 0.92);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  }
+  .mobile-bar span { font-size: 13px; line-height: 1.4; }
+  .save-btn {
+    background: #c84b31;
+    color: #fff;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .save-btn:active { opacity: 0.85; }
+  body.render-mode { background: var(--paper); padding: 0; }
+  body.render-mode .mobile-bar { display: none !important; }
+
+  /* 手机端横向自适应缩放容器 */
+  .viewport-wrap {
+    width: 100%;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+  }
+  body.render-mode .viewport-wrap { overflow: visible; }
+
+  /* 报纸主画布 */
+  #newspaper {
+    width: 780px;
+    min-width: 780px;
+    background: var(--paper);
+    background-image: radial-gradient(rgba(143, 45, 36, 0.035) 1px, transparent 0);
+    background-size: 18px 18px;
+    padding: 20px 24px 22px;
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 32px rgba(43, 33, 27, 0.14);
+  }
+  body.render-mode #newspaper { border: none; box-shadow: none; }
+
+  .frame {
+    border: 2px solid var(--red);
+    padding: 18px 20px 16px;
+    position: relative;
+  }
+  .frame::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  /* 报头 */
+  .masthead {
+    display: grid;
+    grid-template-columns: 110px 1fr 165px;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .emblem {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .title-center {
+    text-align: center;
+  }
+  .title-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .main-title {
+    font-size: 54px;
+    font-weight: 900;
+    color: var(--red);
+    letter-spacing: 6px;
+    line-height: 1.05;
+  }
+  .edition {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--red);
+  }
+  .almanac {
+    border: 1.5px solid var(--red);
+    background: var(--paper-card);
+    border-radius: 6px;
+    overflow: hidden;
+    text-align: center;
+    font-family: "Noto Sans CJK SC", sans-serif;
+  }
+  .almanac-head {
+    background: var(--red);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 6px;
+  }
+  .almanac-body {
+    padding: 7px 6px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .almanac-yiji {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border);
+    color: var(--red-dark);
+    font-weight: 600;
+  }
+
+  /* 日期横幅 */
+  .date-ribbon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 2px 0 16px;
+  }
+  .date-ribbon::before, .date-ribbon::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+  }
+  .date-pill {
+    background: var(--red);
+    color: #fff;
+    font-family: "Noto Sans CJK SC", sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 6px 28px;
+    margin: 0 14px;
+    border-radius: 3px;
+  }
+
+  /* 版块标题 */
+  .sec-banner {
+    background: linear-gradient(90deg, transparent, #eadbc3 12%, #eadbc3 88%, transparent);
+    border-top: 1.5px solid var(--border);
+    border-bottom: 1.5px solid var(--border);
+    text-align: center;
+    padding: 6px 12px;
+    margin: 14px 0 12px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--red-dark);
+    letter-spacing: 1px;
+  }
+
+  /* 通用排版 */
+  .h2-lead {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+  .h3-sub {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.35;
+    margin-bottom: 5px;
+  }
+  .body-text {
+    font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    font-size: 12.8px;
+    line-height: 1.62;
+    color: #3a3029;
+  }
+  .source {
+    color: var(--red-dark);
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .tag {
+    font-family: "Noto Sans CJK SC", sans-serif;
+    font-size: 11px;
+    color: var(--red-dark);
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+
+  /* 版块 1：民生健康 */
+  .sec1-grid {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 16px;
+  }
+  .tips-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--paper-card);
+    border-left: 3.5px solid var(--red);
+    border-radius: 0 6px 6px 0;
+  }
+  .tips-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--red-dark);
+    margin-bottom: 6px;
+  }
+  .tips-list {
+    list-style: none;
+    font-family: "Noto Sans CJK SC", sans-serif;
+    font-size: 12.3px;
+    line-height: 1.65;
+    color: #3a3029;
+  }
+  .side-box {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .side-list {
+    margin-top: 8px;
+    padding-left: 16px;
+    font-family: "Noto Sans CJK SC", sans-serif;
+    font-size: 12.3px;
+    line-height: 1.65;
+    color: #3a3029;
+  }
+  .side-list li { margin-bottom: 5px; }
+
+  /* 版块 2：重磅关注 */
+  .sec2-top {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .sec2-bottom {
+    padding-top: 12px;
+  }
+
+  /* 版块 3：前沿进展 */
+  .sec3-lead {
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 12px;
+  }
+  .sec3-cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .col-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 11px;
+  }
+
+  /* 页脚 */
+  .footer {
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1.5px solid var(--red);
+    text-align: center;
+    font-family: "Noto Sans CJK SC", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* 手机端可编辑提示高亮 */
+  [contenteditable="true"]:focus {
+    outline: 2px dashed #c84b31;
+    background: rgba(255, 248, 220, 0.9);
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <span>✏️ 点报纸任意文字可修改，改完直接存相册</span>
+  <button class="save-btn" onclick="saveImage()">💾 保存高清图</button>
+</div>
+
+<div class="viewport-wrap">
+  <div id="newspaper">
+    <div class="frame">
+      <!-- 报头 -->
+      <div class="masthead">
+        <div class="emblem">
+          <svg width="72" height="72" viewBox="0 0 80 80" fill="none">
+            <path d="M40 6L68 18V40C68 57 56 69 40 74C24 69 12 57 12 40V18L40 6Z" fill="#EFE3CF" stroke="#8F2D24" stroke-width="3"/>
+            <rect x="33" y="22" width="14" height="36" rx="2" fill="#8F2D24"/>
+            <rect x="22" y="33" width="36" height="14" rx="2" fill="#8F2D24"/>
+          </svg>
+        </div>
+        <div class="title-center">
+          <div class="title-row">
+            <div class="main-title" id="f-masthead" contenteditable="true">资讯日报</div>
+            <div class="edition" id="f-edition" contenteditable="true">·上海版</div>
+          </div>
+        </div>
+        <div class="almanac">
+          <div class="almanac-head" id="f-almanac-title" contenteditable="true">【每日历 · 养生】</div>
+          <div class="almanac-body">
+            <div id="f-date-line" contenteditable="true">2026年12月31日 星期四</div>
+            <div id="f-lunar" contenteditable="true">农历 冬月廿二</div>
+            <div class="almanac-yiji" id="f-yiji" contenteditable="true">宜：防寒保暖 早睡<br>忌：熬夜 贪凉</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日期横幅 -->
+      <div class="date-ribbon">
+        <div class="date-pill" id="f-ribbon" contenteditable="true">2026年12月31日 · 每日简报</div>
+      </div>
+
+      <!-- 版块一：民生健康 -->
+      <div class="sec-banner" id="f-sec1-banner" contenteditable="true">【民生健康 · 01 今日健康与防病提示】</div>
+      <div class="sec1-grid">
+        <div>
+          <div class="h2-lead" id="f-s1-title" contenteditable="true">加载中...</div>
+          <div class="body-text" id="f-s1-body" contenteditable="true"></div>
+          <div class="tips-box">
+            <div class="tips-title" id="f-tips-title" contenteditable="true">【养生小贴士 · 今日健康指南】</div>
+            <ul class="tips-list" id="f-tips-list"></ul>
+          </div>
+          <div class="tags" id="f-s1-tags"></div>
+        </div>
+        <div class="side-box">
+          <div class="h3-sub" id="f-side-title" contenteditable="true"></div>
+          <ul class="side-list" id="f-side-points"></ul>
+          <div class="source" id="f-side-source" style="margin-top:6px;" contenteditable="true"></div>
+        </div>
+      </div>
+
+      <!-- 版块二：重磅关注 -->
+      <div class="sec-banner" id="f-sec2-banner" contenteditable="true">【重磅关注 · 02 外科新技术与医院动态】</div>
+      <div class="sec2-top">
+        <div>
+          <div class="h3-sub" id="f-s2a-title" contenteditable="true"></div>
+          <div class="body-text" id="f-s2a-body" contenteditable="true"></div>
+          <div class="tags" id="f-s2a-tags"></div>
+        </div>
+        <div style="border-left:1px dashed var(--border); padding-left:14px;">
+          <div class="h3-sub" id="f-s2b-title" contenteditable="true"></div>
+          <div class="body-text" id="f-s2b-body" contenteditable="true"></div>
+          <div class="tags" id="f-s2b-tags"></div>
+        </div>
+      </div>
+      <div class="sec2-bottom">
+        <div class="h3-sub" id="f-s2c-title" contenteditable="true"></div>
+        <div class="body-text" id="f-s2c-body" contenteditable="true"></div>
+        <div class="tags" id="f-s2c-tags"></div>
+      </div>
+
+      <!-- 版块三：前沿进展 -->
+      <div class="sec-banner" id="f-sec3-banner" contenteditable="true">【前沿进展 · 03 临床研究与前沿成果】</div>
+      <div class="sec3-lead">
+        <div class="h3-sub" id="f-s3-lead-title" contenteditable="true"></div>
+        <div class="body-text" id="f-s3-lead-body" contenteditable="true"></div>
+      </div>
+      <div class="sec3-cols" id="f-s3-cols"></div>
+
+      <!-- 页脚 -->
+      <div class="footer" id="f-footer" contenteditable="true">数据整理：每日持续追踪 · 权威来源汇总，就医请遵医嘱</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get("render") === "1" || window.__RENDER_MODE__) {
+    document.body.classList.add("render-mode");
+  }
+
+  function renderTags(containerId, tags) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = (tags || []).map(t => `<span class="tag" contenteditable="true">${t}</span>`).join("");
+  }
+
+  function applyData(d) {
+    document.getElementById("f-masthead").textContent = d.masthead || "资讯日报";
+    document.getElementById("f-edition").textContent = "·" + (d.edition || "上海版");
+    document.getElementById("f-almanac-title").textContent = d.almanac_title || "【每日历 · 养生】";
+    document.getElementById("f-date-line").textContent = d.date_line || "";
+    document.getElementById("f-lunar").textContent = d.lunar_date || "";
+    document.getElementById("f-yiji").innerHTML = (d.yiji || "").replace(/\n/g, "<br>");
+    document.getElementById("f-ribbon").textContent = d.ribbon || "";
+
+    // 版块 1
+    const s1 = d.sec1 || {};
+    document.getElementById("f-s1-title").textContent = s1.title || "";
+    document.getElementById("f-s1-body").innerHTML = `${s1.body || ""} <span class="source">（出处：${s1.source || "上海卫健"}）</span>`;
+    document.getElementById("f-tips-title").textContent = s1.tips_title || "【养生小贴士 · 今日健康指南】";
+    document.getElementById("f-tips-list").innerHTML = (s1.tips || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
+    renderTags("f-s1-tags", s1.tags);
+
+    const side = s1.sidebar || {};
+    document.getElementById("f-side-title").textContent = side.title || "";
+    document.getElementById("f-side-points").innerHTML = (side.points || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
+    document.getElementById("f-side-source").textContent = side.source ? `（出处：${side.source}）` : "";
+
+    // 版块 2
+    const s2 = d.sec2 || [];
+    ["s2a", "s2b", "s2c"].forEach((key, idx) => {
+      const item = s2[idx] || {};
+      document.getElementById(`f-${key}-title`).textContent = item.title || "";
+      document.getElementById(`f-${key}-body`).innerHTML = `${item.body || ""} <span class="source">（出处：${item.source || "上海三甲"}）</span>`;
+      renderTags(`f-${key}-tags`, item.tags);
+    });
+
+    // 版块 3
+    const s3 = d.sec3 || {};
+    const lead = s3.lead || {};
+    document.getElementById("f-s3-lead-title").textContent = lead.title || "";
+    document.getElementById("f-s3-lead-body").innerHTML = `${lead.body || ""} <span class="source">（出处：${lead.source || "上海三甲"}）</span>`;
+    document.getElementById("f-s3-cols").innerHTML = (s3.cols || []).slice(0, 3).map(c => `
+      <div class="col-card">
+        <div class="h3-sub" style="font-size:14px;" contenteditable="true">${c.title || ""}</div>
+        <div class="body-text" style="font-size:12px;" contenteditable="true">${c.body || ""} <span class="source">（出处：${c.source || "上海三甲"}）</span></div>
+      </div>
+    `).join("");
+
+    document.getElementById("f-footer").textContent = d.footer_note || "数据整理：每日持续追踪";
+  }
+
+  async function init() {
+    if (window.__DAILY_DATA__) {
+      applyData(window.__DAILY_DATA__);
+      return;
+    }
+    try {
+      const res = await fetch("./data.json?t=" + Date.now());
+      if (res.ok) applyData(await res.json());
+    } catch (e) {
+      console.error("加载 data.json 失败:", e);
+    }
+  }
+
+  async function saveImage() {
+    const btn = document.querySelector(".save-btn");
+    btn.textContent = "⏳ 正在生成...";
+    btn.disabled = true;
+    try {
+      const node = document.getElementById("newspaper");
+      const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#f6efe2", useCORS: true });
+      const link = document.createElement("a");
+      link.download = `沪医日报_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } finally {
+      btn.textContent = "💾 保存高清图";
+      btn.disabled = false;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
