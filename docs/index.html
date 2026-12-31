@@ -87,41 +87,13 @@
     pointer-events: none;
   }
 
-  /* 报头区：清爽对称，左侧朱红方印（无十字） */
+  /* 报头区：去掉左上角图章，采用清爽对称排版 */
   .masthead {
     display: grid;
-    grid-template-columns: 110px 1fr 166px;
+    grid-template-columns: 166px 1fr 166px;
     align-items: center;
     gap: 10px;
     padding-bottom: 10px;
-  }
-  .seal-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-  }
-  .seal-stamp {
-    width: 46px;
-    height: 46px;
-    border: 2px solid var(--red);
-    border-radius: 5px;
-    color: var(--red);
-    background: rgba(142, 44, 34, 0.04);
-    font-size: 16px;
-    font-weight: 900;
-    line-height: 1.08;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    justify-items: center;
-    padding: 3px;
-  }
-  .seal-sub {
-    font-family: "Noto Sans CJK SC", sans-serif;
-    font-size: 10.5px;
-    color: var(--muted);
-    letter-spacing: 1px;
   }
   .title-center { text-align: center; }
   .title-row { display: inline-flex; align-items: baseline; gap: 6px; }
@@ -138,7 +110,7 @@
     color: var(--red-dark);
   }
 
-  /* 右上角万年历（节日/节气自然融入此处） */
+  /* 右上角万年历 */
   .almanac {
     border: 1.2px solid var(--red);
     background: #fdfaf3;
@@ -194,7 +166,7 @@
     border-radius: 2px;
   }
 
-  /* 轻盈浅米色渐变版块条（还原参考图质感） */
+  /* 轻盈浅米色渐变版块条 */
   .sec-banner {
     background: linear-gradient(90deg, transparent 0%, #efe5d3 14%, #efe5d3 86%, transparent 100%);
     text-align: center;
@@ -227,7 +199,7 @@
     border-radius: 2px;
   }
 
-  /* 无笨重边框的清爽配图位 */
+  /* 清爽配图位 */
   .img-slot {
     position: relative;
     overflow: hidden;
@@ -252,7 +224,7 @@
     padding: 2.5px;
   }
 
-  /* 版块 1：左图右文（含时令养生小贴士） + 右侧淡底疾控栏 */
+  /* 版块 1 */
   .sec1-grid { display: grid; grid-template-columns: 2.25fr 1fr; gap: 15px; }
   .sec1-content { display: grid; grid-template-columns: 175px 1fr; gap: 12px; align-items: stretch; }
   .sec1-img { min-height: 185px; height: 100%; }
@@ -279,7 +251,7 @@
   }
   .side-list li { margin-bottom: 4px; }
 
-  /* 版块 2：左图右文主条 + 右侧次条 + 底部通栏 */
+  /* 版块 2 */
   .sec2-top {
     display: grid;
     grid-template-columns: 1.85fr 1fr;
@@ -292,7 +264,7 @@
   .sec2-side { border-left: 1px solid var(--line); padding-left: 13px; }
   .sec2-bottom { padding-top: 9px; }
 
-  /* 版块 3：通栏头条 + 左图右三栏 */
+  /* 版块 3 */
   .sec3-lead { padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid var(--line); }
   .sec3-body { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: stretch; }
   .sec3-img { min-height: 136px; height: 100%; }
@@ -325,12 +297,9 @@
 <div class="viewport-wrap">
   <div id="newspaper">
     <div class="frame">
-      <!-- 报头（中式朱红方印，无十字） -->
+      <!-- 报头（无图章，干净居中对称） -->
       <div class="masthead">
-        <div class="seal-wrap">
-          <div class="seal-stamp" contenteditable="true"><span>沪</span><span>医</span><span>康</span><span>健</span></div>
-          <div class="seal-sub" id="f-solar-badge" contenteditable="true">时令特刊</div>
-        </div>
+        <div></div>
         <div class="title-center">
           <div class="title-row">
             <div class="main-title" id="f-masthead" contenteditable="true">资讯日报</div>
@@ -351,7 +320,7 @@
         <div class="date-pill" id="f-ribbon" contenteditable="true"></div>
       </div>
 
-      <!-- 版块一：民生健康（自然融入节日/节气养生特辑） -->
+      <!-- 版块一 -->
       <div class="sec-banner" id="f-sec1-banner" contenteditable="true">【民生健康 · 01 今日健康与防病提示】</div>
       <div class="sec1-grid">
         <div>
@@ -377,7 +346,7 @@
         </div>
       </div>
 
-      <!-- 版块二：重磅关注 -->
+      <!-- 版块二 -->
       <div class="sec-banner" contenteditable="true">【重磅关注 · 02 外科新技术与医院动态】</div>
       <div class="sec2-top">
         <div class="sec2-lead">
@@ -402,7 +371,7 @@
         <div class="tags" id="f-s2c-tags"></div>
       </div>
 
-      <!-- 版块三：前沿进展 -->
+      <!-- 版块三 -->
       <div class="sec-banner" contenteditable="true">【前沿进展 · 03 临床研究与前沿成果】</div>
       <div class="sec3-lead">
         <div class="h3-sub" id="f-s3-lead-title" contenteditable="true"></div>
@@ -454,7 +423,6 @@
   function applyData(d) {
     document.getElementById("f-masthead").textContent = d.masthead || "资讯日报";
     document.getElementById("f-edition").textContent = "·" + (d.edition || "上海版");
-    document.getElementById("f-solar-badge").textContent = d.solar_badge || "时令特刊";
     document.getElementById("f-almanac-title").textContent = d.almanac_title || "【每日历 · 养生】";
     document.getElementById("f-date-line").textContent = d.date_line || "";
     document.getElementById("f-lunar").textContent = d.lunar_date || "";
