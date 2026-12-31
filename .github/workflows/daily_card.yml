@@ -1,0 +1,46 @@
+name: 每晚自动生成沪医日报并推送到企微
+
+on:
+  schedule:
+    # UTC 11:30 = 北京时间每晚 19:30
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装中文字体（宋体+黑体）
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖与渲染浏览器
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: 抓取生成并推送到企业微信
+        env:
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: python main.py
+
+      - name: 同步更新 OPPO 手机微调页数据
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          git diff --cached --quiet || git commit -m "update daily newspaper"
+          git push
