@@ -632,7 +632,7 @@ def render_newspaper(data, raw_items, day_index, out_png="daily_card.png"):
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 460, "height": 1200}, device_scale_factor=2)
+        page = browser.new_page(viewport={"width": 780, "height": 1100}, device_scale_factor=2)
         page.set_content(html, wait_until="networkidle")
         page.wait_for_timeout(800)
         page.locator("#newspaper").screenshot(path=out_png)
