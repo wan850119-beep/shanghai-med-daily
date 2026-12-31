@@ -921,22 +921,13 @@
     const tipsTitle = (s1.tips_title || "养生小贴士").replace(/[【】]/g, "");
 
     return `<div class="theme-a">
-      <div class="ta-topbar">
-        <div class="ta-weekly">
-          <span class="ta-page-no">A01</span>
-          <span class="ta-ch-name" contenteditable="true">健康周刊</span>
-          <span class="ta-en-name">SHANGHAI MEDICAL</span>
-        </div>
-        <div class="ta-paper-meta">
-          <span class="ta-date-meta" contenteditable="true">${esc(d.date_line)} · ${esc(d.lunar_date)}</span>
-          <span class="ta-brand" contenteditable="true">${esc(d.masthead || "资讯日报")}·${esc(d.edition || "上海版")}</span>
-        </div>
+      <div class="ta-topbar" style="justify-content:center; padding-bottom:10px;">
+        <span class="ta-brand" style="font-size:32px; letter-spacing:4px;" contenteditable="true">${esc(d.masthead || "资讯日报")} · ${esc(d.edition || "上海版")}</span>
       </div>
 
       <div class="ta-grid">
         <!-- 最左竖排大标题 -->
         <div class="ta-left-rail">
-          <div class="ta-big-num">${dayStr}</div>
           <div class="ta-vert-wrap">
             <div class="ta-vert-title" contenteditable="true">${esc(s1.title)}</div>
             <div class="ta-vert-sub" contenteditable="true">${esc(alTitle)} · ${esc(d.lunar_date)}</div>
@@ -1019,7 +1010,6 @@
         </div>
       </div>
 
-      <div class="ta-footer" contenteditable="true">${esc(d.footer_note)}</div>
     </div>`;
   }
 
@@ -1038,7 +1028,6 @@
     return `<div class="theme-b">
       <div class="tb-topbar">
         <div class="tb-left-brand">
-          <span class="tb-num-box">${dayStr}</span>
           <span class="tb-paper-name" contenteditable="true">${esc(d.masthead || "资讯日报")}</span>
         </div>
         <div class="tb-center-ch" contenteditable="true">上海医讯 · ${esc(alTitle)}</div>
@@ -1122,7 +1111,6 @@
         </div>
       </div>
 
-      <div class="tb-footer" contenteditable="true">${esc(d.footer_note)}</div>
     </div>`;
   }
 
@@ -1214,7 +1202,6 @@
         </div>
       </div>
 
-      <div class="tc-footer" contenteditable="true">${esc(d.footer_note)}</div>
     </div>`;
   }
 
