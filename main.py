@@ -36,7 +36,7 @@ HEADERS = {
     "Accept-Language": "zh-CN,zh;q=0.9",
 }
 
-# 1900-2050 精确农历压缩表（纯 Python 计算，0 误差，彻底杜绝大模型算错农历）
+# 1900-2050 精确农历压缩表（纯 Python 计算，0 误差）
 LUNAR_INFO = [
     0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
     0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
@@ -127,13 +127,34 @@ def solar_to_lunar(year, month, day):
     return f"农历 {gz}年{m_str}{d_str}"
 
 
+# 版块一（民生健康）：中式养生茶饮 / 上海本土晨光风景
 CN_SCENERY_KEYWORDS = [
-    "中式 养生 茶饮 温暖 摄影",
-    "上海 梧桐 阳光 风景 摄影",
-    "江南 园林 晨光 摄影",
-    "热茶 红枣 养生 生活 摄影",
-    "上海 外滩 清晨 风景",
+    "中式 养生 热茶 红枣 温暖 摄影",
+    "上海 外滩 陆家嘴 晨光 摄影",
+    "上海 梧桐 阳光 街景 摄影",
+    "江南 园林 晨雾 阳光 摄影",
 ]
+
+# 上海知名三甲医院列表（用于精准提取配图搜索词）
+SH_HOSPITALS = [
+    "瑞金医院", "华山医院", "中山医院", "仁济医院", "新华医院", "九院", "第六人民医院",
+    "六院", "龙华医院", "岳阳医院", "曙光医院", "长海医院", "长征医院", "胸科医院",
+    "肺科医院", "肿瘤医院", "儿童医学中心", "儿童医院", "红房子", "一妇婴", "市一医院",
+]
+
+# 屏蔽带大水印或乱七八糟图库的域名
+BAD_IMG_DOMAINS = (
+    "gstatic.com", "googleusercontent.com", "google.com",
+    "nipic.com", "58pic.com", "ibaotu.com", "699pic.com", "vcg.com", "veer.com",
+    "quanjing.com", "tuchong.com", "ooopic.com", "16pic.com",
+)
+
+# Openverse 严格过滤军医/迷彩/胶片/卡通等违和元素
+BAD_OPENVERSE_WORDS = (
+    "navy", "army", "military", "marine", "soldier", "air force", "camouflage", "combat",
+    "veteran", "war", "film", "cinema", "reel", "strip", "cartoon", "vector", "illustration",
+    "big ben", "london", "uk", "christmas",
+)
 
 SOLAR_TERMS = [
     ((1, 5), "小寒", "温肾助阳，宜食羊肉汤、核桃、黑芝麻，护好头颈与足底。"),
@@ -261,47 +282,66 @@ def fetch_news(queries, limit=18):
     return items[:limit]
 
 
-def download_valid_image(url):
+def download_valid_image(url, referer=None):
     if not url or not url.startswith("http"):
         return None
-    if any(h in url for h in ("gstatic.com", "googleusercontent.com", "google.com")):
+    if any(h in url.lower() for h in BAD_IMG_DOMAINS):
         return None
+    hdrs = dict(HEADERS)
+    if referer:
+        hdrs["Referer"] = referer
     try:
-        r = requests.get(url, headers=HEADERS, timeout=12)
-        if r.status_code == 200 and "image" in r.headers.get("Content-Type", "").lower() and len(r.content) > 10000:
+        r = requests.get(url, headers=hdrs, timeout=12)
+        if r.status_code == 200 and "image" in r.headers.get("Content-Type", "").lower() and len(r.content) > 12000:
             return r.content
     except Exception:
         pass
     return None
 
 
-def fetch_article_og_image(article_url):
-    if not article_url:
-        return None
+def extract_hospital_query(title, default_q):
+    """从新闻标题中精准提取上海医院名，避免整句搜索抓出无关图"""
+    for h in SH_HOSPITALS:
+        if h in (title or ""):
+            return f"上海 {h} 大楼 实景"
+    return default_q
+
+
+def fetch_baidu_image(query):
+    """主图源：百度图片搜索（本土中文实景最准，优先横图）"""
+    url = (
+        f"https://image.baidu.com/search/acjson?tn=resultjson_com&ipn=rj&ct=201326592"
+        f"&fp=result&queryWord={urllib.parse.quote(query)}&word={urllib.parse.quote(query)}"
+        f"&pn=0&rn=15&ic=0&s=0"
+    )
     try:
-        r = requests.get(article_url, headers=HEADERS, timeout=10, allow_redirects=True)
-        if r.status_code != 200:
-            return None
-        soup = BeautifulSoup(r.text, "html.parser")
-        for attr in ({"property": "og:image"}, {"name": "twitter:image"}):
-            tag = soup.find("meta", attrs=attr)
-            if tag and tag.get("content"):
-                img = download_valid_image(tag["content"].strip())
-                if img:
-                    return img
-    except Exception:
-        pass
+        hdrs = dict(HEADERS)
+        hdrs["Referer"] = "https://image.baidu.com/"
+        r = requests.get(url, headers=hdrs, timeout=12)
+        data = r.json().get("data", [])
+        candidates = []
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            w, h = item.get("width", 0), item.get("height", 0)
+            img_url = item.get("middleURL") or item.get("thumbURL") or ""
+            # 优先横版宽图，过滤过小的缩略图
+            if img_url and (w == 0 or (w >= 450 and w >= h)):
+                candidates.append(img_url)
+        random.shuffle(candidates[:8])
+        for img_url in candidates[:5]:
+            img = download_valid_image(img_url, referer="https://image.baidu.com/")
+            if img:
+                print(f"🖼️ 百度实景抓图成功 ({query})")
+                return img
+    except Exception as e:
+        print(f"百度抓图跳过 ({query}): {e}")
     return None
 
 
-def fetch_bing_cn_image(query, aspect=None):
-    qft_parts = ["+filterui:photo-photo"]
-    if aspect == "wide":
-        qft_parts.append("+filterui:aspect-wide")
-    elif aspect == "tall":
-        qft_parts.append("+filterui:aspect-tall")
-    qft = "&qft=" + urllib.parse.quote("".join(qft_parts))
-
+def fetch_bing_cn_image(query):
+    """备选图源：必应实景摄影"""
+    qft = "&qft=" + urllib.parse.quote("+filterui:photo-photo+filterui:aspect-wide")
     for host in ("https://cn.bing.com", "https://www.bing.com"):
         url = f"{host}/images/search?q={urllib.parse.quote(query)}{qft}&form=HDRSC2"
         try:
@@ -312,36 +352,33 @@ def fetch_bing_cn_image(query, aspect=None):
             for img_url in candidates[:4]:
                 img = download_valid_image(img_url)
                 if img:
+                    print(f"🖼️ 必应实景抓图成功 ({query})")
                     return img
         except Exception:
             continue
     return None
 
 
-def fetch_openverse_medical_fallback(query, aspect="wide"):
+def fetch_clean_openverse_image(query):
+    """净化版 Openverse 保底：严格过滤军医/迷彩/胶片/卡通等违和图"""
     url = (
         f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(query)}"
-        f"&category=photograph&aspect_ratio={aspect}&page_size=12"
+        f"&category=photograph&aspect_ratio=wide&page_size=20"
     )
     try:
-        results = requests.get(url, headers={"User-Agent": "ShanghaiMedDaily/1.0"}, timeout=12).json().get("results", [])
+        results = requests.get(url, headers={"User-Agent": "ShanghaiMedDaily/2.0"}, timeout=12).json().get("results", [])
         random.shuffle(results)
-        for item in results[:5]:
+        for item in results:
+            meta_text = (
+                (item.get("title") or "") + " " +
+                " ".join(t.get("name", "") for t in (item.get("tags") or []))
+            ).lower()
+            if any(bad in meta_text for bad in BAD_OPENVERSE_WORDS):
+                continue
             img = download_valid_image(item.get("thumbnail") or item.get("url"))
             if img:
+                print(f"🖼️ Openverse 净化抓图成功 ({query})")
                 return img
-    except Exception:
-        pass
-    return None
-
-
-def fetch_bing_wallpaper(idx_offset=0):
-    try:
-        url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN"
-        imgs = requests.get(url, headers=HEADERS, timeout=12).json().get("images", [])
-        if imgs:
-            chosen = imgs[idx_offset % len(imgs)]
-            return download_valid_image("https://www.bing.com" + chosen["url"])
     except Exception:
         pass
     return None
@@ -351,31 +388,35 @@ def prepare_images(data, raw_items, day_index):
     web_imgs, data_uri_imgs = {}, {}
     os.makedirs("docs/assets", exist_ok=True)
 
+    # 版块一：上海晨光 / 中式养生茶饮（绝不掉进外国大本钟）
+    s1_q = random.choice(CN_SCENERY_KEYWORDS)
     s1_bytes = (
-        fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="wide")
-        or fetch_bing_cn_image("上海 风景 阳光 摄影")
-        or fetch_bing_wallpaper(0)
+        fetch_baidu_image(s1_q)
+        or fetch_bing_cn_image(s1_q)
+        or fetch_clean_openverse_image("shanghai skyline sunrise")
+        or fetch_clean_openverse_image("chinese tea cup warm")
     )
 
-    s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 临床医生")
-    s2_link = raw_items[1]["link"] if len(raw_items) > 1 else ""
+    # 版块二：精准匹配上海医院建筑实景 / 现代医疗（绝不出现美军迷彩医生）
+    s2_title = (data.get("sec2") or [{}])[0].get("title", "")
+    s2_q = extract_hospital_query(s2_title, "上海 三甲医院 现代化 门诊大楼 实景")
     s2_bytes = (
-        fetch_article_og_image(s2_link)
-        or fetch_bing_cn_image(f"{s2_title} 医院 实景", aspect="wide")
-        or fetch_bing_cn_image("上海 三甲医院 医生 手术室 实景", aspect="wide")
-        or fetch_openverse_medical_fallback("hospital doctor clinic", aspect="wide")
-        or fetch_bing_wallpaper(2)
+        fetch_baidu_image(s2_q)
+        or fetch_baidu_image("上海 现代化 医院 大楼 实景")
+        or fetch_bing_cn_image(s2_q)
+        or fetch_clean_openverse_image("modern hospital building architecture")
+        or fetch_clean_openverse_image("stethoscope medical clinic desk")
     )
 
-    s3_title = data.get("sec3", {}).get("lead", {}).get("title", "中国 医学科研 实验室")
-    s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
+    # 版块三：精准匹配上海医院 / 现代医学科研实验室（绝不出现胶片插画）
+    s3_title = data.get("sec3", {}).get("lead", {}).get("title", "")
+    s3_q = extract_hospital_query(s3_title, "现代 医学 科研 实验室 显微镜 实景")
     s3_bytes = (
-        fetch_article_og_image(s3_link)
-        or fetch_bing_cn_image(f"{s3_title} 医院 医学 摄影", aspect="wide")
-        or fetch_bing_cn_image("中国 医学科研 实验室 显微镜")
-        or fetch_openverse_medical_fallback("medical laboratory science", aspect="wide")
-        or fetch_openverse_medical_fallback("hospital medical research", aspect="wide")
-        or fetch_bing_wallpaper(4)
+        fetch_baidu_image(s3_q)
+        or fetch_baidu_image("医学 科研 实验室 显微镜 实景")
+        or fetch_bing_cn_image(s3_q)
+        or fetch_clean_openverse_image("laboratory microscope science research")
+        or fetch_clean_openverse_image("medical research lab glassware")
     )
 
     for key, img_bytes in [("sec1", s1_bytes), ("sec2", s2_bytes), ("sec3", s3_bytes)]:
@@ -558,7 +599,6 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
         parsed = parse_llm_json(text)
         fallback_sec3_cols = fallback["sec3"]["cols"]
         fallback.update(parsed)
-        # 强制使用 Python 精确计算的农历日期，绝不让大模型瞎猜
         fallback["lunar_date"] = cal_ctx["lunar_str"]
         sec3 = fallback.get("sec3") or {}
         cols = sec3.get("cols") or []
