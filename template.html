@@ -398,4 +398,135 @@
           </div>
         </div>
         <div class="sec2-bottom">
-          <div class="h3-sub" id="f-s2c-title" contenteditable="true
+          <div class="h3-sub" id="f-s2c-title" contenteditable="true"></div>
+          <div class="body-text" id="f-s2c-body" contenteditable="true"></div>
+          <div class="tags" id="f-s2c-tags"></div>
+        </div>
+
+        <!-- 版块三 -->
+        <div class="sec-banner"><div class="sec-banner-text" contenteditable="true">【前沿进展 · 03 临床研究与循证成果】</div></div>
+        <div class="sec3-lead">
+          <div class="h3-sub" id="f-s3-lead-title" contenteditable="true"></div>
+          <div class="body-text" id="f-s3-lead-body" contenteditable="true"></div>
+        </div>
+        <div class="sec3-body">
+          <div class="img-slot sec3-img" id="slot-sec3" onclick="pickImage('slot-sec3')">
+            <div class="img-hint">📷 点击换图</div>
+          </div>
+          <div class="sec3-cols" id="f-s3-cols"></div>
+        </div>
+
+        <div class="footer" id="f-footer" contenteditable="true"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get("render") === "1" || window.__RENDER_MODE__) {
+    document.body.classList.add("render-mode");
+  }
+
+  function setSlotImage(slotId, src) {
+    const el = document.getElementById(slotId);
+    const hint = `<div class="img-hint">📷 点击换图</div>`;
+    el.innerHTML = src ? `<img src="${src}" alt="配图" />` + hint : hint;
+  }
+
+  let activeSlot = null;
+  function pickImage(slotId) {
+    if (document.body.classList.contains("render-mode")) return;
+    activeSlot = slotId;
+    document.getElementById("imgPicker").click();
+  }
+  document.getElementById("imgPicker").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file || !activeSlot) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => setSlotImage(activeSlot, ev.target.result);
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  function renderTags(containerId, tags) {
+    document.getElementById(containerId).innerHTML = (tags || []).map(t => `<span class="tag" contenteditable="true">${t}</span>`).join("");
+  }
+
+  function applyData(d) {
+    document.getElementById("f-masthead").textContent = d.masthead || "资讯日报";
+    document.getElementById("f-edition").textContent = "·" + (d.edition || "上海版");
+    document.getElementById("f-almanac-title").textContent = d.almanac_title || "【每日历 · 养生】";
+    document.getElementById("f-date-line").textContent = d.date_line || "";
+    document.getElementById("f-lunar").textContent = d.lunar_date || "";
+    document.getElementById("f-yiji").innerHTML = (d.yiji || "").replace(/\n/g, "<br>");
+    document.getElementById("f-ribbon").textContent = d.ribbon || "";
+
+    const imgs = d.images || {};
+    setSlotImage("slot-sec1", imgs.sec1);
+    setSlotImage("slot-sec2", imgs.sec2);
+    setSlotImage("slot-sec3", imgs.sec3);
+
+    const s1 = d.sec1 || {};
+    document.getElementById("f-s1-title").textContent = s1.title || "";
+    document.getElementById("f-s1-body").innerHTML = `${s1.body || ""} <span class="source">（出处：${s1.source || "上海卫健"}）</span>`;
+    document.getElementById("f-tips-title").textContent = s1.tips_title || "【养生小贴士】";
+    document.getElementById("f-tips-list").innerHTML = (s1.tips || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
+    renderTags("f-s1-tags", s1.tags);
+
+    const side = s1.sidebar || {};
+    document.getElementById("f-side-title").textContent = side.title || "";
+    document.getElementById("f-side-points").innerHTML = (side.points || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
+    document.getElementById("f-side-source").textContent = side.source ? `（出处：${side.source}）` : "";
+
+    const s2 = d.sec2 || [];
+    ["s2a", "s2b", "s2c"].forEach((key, idx) => {
+      const item = s2[idx] || {};
+      document.getElementById(`f-${key}-title`).textContent = item.title || "";
+      document.getElementById(`f-${key}-body`).innerHTML = `${item.body || ""} <span class="source">（出处：${item.source || "上海三甲"}）</span>`;
+      renderTags(`f-${key}-tags`, item.tags);
+    });
+
+    const s3 = d.sec3 || {};
+    const lead = s3.lead || {};
+    document.getElementById("f-s3-lead-title").textContent = lead.title || "";
+    document.getElementById("f-s3-lead-body").innerHTML = `${lead.body || ""} <span class="source">（出处：${lead.source || "上海三甲"}）</span>`;
+    document.getElementById("f-s3-cols").innerHTML = (s3.cols || []).slice(0, 3).map(c => `
+      <div class="col-item">
+        <div class="h3-sub" style="font-size:13.2px;" contenteditable="true">${c.title || ""}</div>
+        <div class="body-text" style="font-size:11.5px;" contenteditable="true">${c.body || ""} <span class="source">（出处：${c.source || "上海三甲"}）</span></div>
+      </div>
+    `).join("");
+
+    document.getElementById("f-footer").textContent = d.footer_note || "数据整理：每日持续追踪";
+  }
+
+  async function init() {
+    if (window.__DAILY_DATA__) { applyData(window.__DAILY_DATA__); return; }
+    try {
+      const res = await fetch("./data.json?t=" + Date.now());
+      if (res.ok) applyData(await res.json());
+    } catch (e) { console.error(e); }
+  }
+
+  async function saveImage() {
+    const btn = document.querySelector(".save-btn");
+    btn.textContent = "⏳ 正在生成...";
+    btn.disabled = true;
+    document.querySelectorAll(".img-hint").forEach(x => x.style.display = "none");
+    try {
+      const canvas = await html2canvas(document.getElementById("newspaper"), { scale: 2, backgroundColor: "#f7f1e3", useCORS: true });
+      const link = document.createElement("a");
+      link.download = `沪医日报_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } finally {
+      document.querySelectorAll(".img-hint").forEach(x => x.style.display = "block");
+      btn.textContent = "💾 保存高清图";
+      btn.disabled = false;
+    }
+  }
+  init();
+</script>
+</body>
+</html>
