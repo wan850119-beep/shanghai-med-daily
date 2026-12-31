@@ -10,29 +10,31 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
   :root {
-    --paper: #faf6ee;
-    --paper-soft: #f2eadb;
-    --card-bg: #fffdf8;
-    --red: #932d23;
-    --red-dark: #6d1c15;
-    --red-soft: #c86455;
-    --gold: #c4aa82;
-    --green-ink: #355842;
-    --ink: #1a1411;
-    --ink-soft: #2e2621;
-    --muted: #6e6258;
-    --line: #d9cbb3;
-    --tag-bg: #efe6d5;
+    --canvas: #f2ece1;
+    --white: #ffffff;
+    --cream: #fcf9f2;
+    --red: #8c231a;
+    --red-deep: #631610;
+    --red-soft: #c75b4c;
+    --gold: #c9ab7c;
+    --gold-light: #efe5d3;
+    --sage-bg: #f1f6f1;
+    --sage-border: #8fae95;
+    --sage-ink: #2c5238;
+    --ink: #1a1614;
+    --ink-soft: #3a322d;
+    --muted: #7a6f66;
+    --line: #e5dccb;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: #e2dacb;
-    font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    background: #dcd3c4;
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
     color: var(--ink);
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px 0 36px;
+    padding: 10px 0 40px;
   }
   .mobile-bar {
     position: sticky;
@@ -40,7 +42,7 @@
     z-index: 100;
     width: calc(100% - 16px);
     max-width: 460px;
-    background: rgba(34, 27, 23, 0.94);
+    background: rgba(26, 22, 20, 0.94);
     color: #fff;
     padding: 10px 14px;
     border-radius: 10px;
@@ -49,12 +51,11 @@
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
     box-shadow: 0 6px 20px rgba(0,0,0,0.22);
   }
   .mobile-bar span { font-size: 12.5px; }
   .save-btn {
-    background: #a83226;
+    background: var(--red);
     color: #fff;
     border: none;
     padding: 7px 13px;
@@ -64,362 +65,472 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  body.render-mode { background: var(--paper); padding: 0; }
+  body.render-mode { background: var(--canvas); padding: 0; }
   body.render-mode .mobile-bar, body.render-mode .img-hint { display: none !important; }
 
   .viewport-wrap { width: 100%; display: flex; justify-content: center; }
 
-  /* 手机长图黄金宽度：460px（2倍高清渲染输出 920px 宽竖版长图，手机全屏直读免放大） */
+  /* 460px 手机黄金长图画幅（2倍高清输出 920px） */
   #newspaper {
     width: 460px;
     max-width: 100%;
-    background: var(--paper);
-    background-image: radial-gradient(rgba(147, 45, 35, 0.032) 1px, transparent 0);
-    background-size: 14px 14px;
-    padding: 14px 13px 16px;
+    background: var(--canvas);
+    overflow: hidden;
   }
 
-  /* 外框：黑板报风格双线花边框 */
-  .frame {
-    border: 2px solid var(--gold);
-    padding: 16px 15px 14px;
+  /* ==================== 1. 杂志封面级深红首屏 ==================== */
+  .hero-header {
+    background: linear-gradient(155deg, #98281e 0%, #6d1811 100%);
+    color: #fff;
+    padding: 22px 20px 18px;
     position: relative;
+    overflow: hidden;
   }
-  .frame::before {
+  .hero-header::after {
     content: "";
     position: absolute;
-    inset: 4px;
-    border: 1px dashed rgba(180, 148, 104, 0.72);
+    right: -30px;
+    top: -30px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 18px solid rgba(255, 255, 255, 0.05);
     pointer-events: none;
   }
-
-  /* 报头区：手机竖屏居中大气排版（无左上角图章） */
-  .masthead {
-    text-align: center;
-    padding-bottom: 10px;
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
   }
-  .title-row {
-    display: inline-flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 5px;
+  .brand-block { display: flex; flex-direction: column; gap: 4px; }
+  .brand-kicker {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #f0d7b0;
+    font-weight: 600;
   }
+  .title-row { display: inline-flex; align-items: baseline; gap: 6px; }
   .main-title {
-    font-size: 46px;
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", serif;
+    font-size: 38px;
     font-weight: 900;
-    color: var(--red);
-    letter-spacing: 6px;
-    line-height: 1.05;
+    letter-spacing: 4px;
+    line-height: 1;
+    color: #fff;
   }
   .edition {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--red-dark);
-  }
-
-  /* 日期横幅 */
-  .date-ribbon {
-    display: flex;
-    align-items: center;
-    margin: 8px 0 11px;
-  }
-  .date-ribbon::before, .date-ribbon::after {
-    content: "";
-    flex: 1;
-    height: 1.5px;
-    background: linear-gradient(90deg, transparent, var(--red), transparent);
-  }
-  .date-pill {
-    background: var(--red);
-    color: #fff;
-    font-family: "Noto Sans CJK SC", sans-serif;
     font-size: 13.5px;
     font-weight: 700;
-    letter-spacing: 1.5px;
-    padding: 4.5px 20px;
-    margin: 0 10px;
-    border-radius: 20px;
+    color: #f4dec0;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  /* 巨型日期数字，一眼抓焦点 */
+  .date-big-box {
+    text-align: right;
+    line-height: 1;
+  }
+  .date-day-num {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 46px;
+    font-weight: 900;
+    color: #f7e3c2;
+    letter-spacing: -1px;
+  }
+  .date-ym {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 3px;
+    letter-spacing: 0.5px;
   }
 
-  /* 手机横条式万年历卡片 */
-  .almanac {
-    border: 1.5px solid var(--red);
-    background: var(--card-bg);
-    border-radius: 8px;
-    overflow: hidden;
-    font-family: "Noto Sans CJK SC", sans-serif;
-    box-shadow: 2px 2px 0 rgba(196, 170, 130, 0.45);
-    margin-bottom: 6px;
-  }
-  .almanac-head {
-    background: var(--red);
-    color: #fff;
-    font-size: 12.5px;
-    font-weight: 700;
-    padding: 4.5px 10px;
-    letter-spacing: 1px;
-    text-align: center;
-  }
-  .almanac-body {
-    padding: 8px 12px;
+  /* 封面底部：万年历+宜忌紧凑条 */
+  .hero-almanac {
+    margin-top: 12px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-align: center;
-  }
-  .almanac-dates {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .almanac-yiji {
-    width: 100%;
-    margin-top: 3px;
-    padding-top: 5px;
-    border-top: 1px dashed var(--line);
-    color: var(--red-dark);
-    font-weight: 600;
-    font-size: 12.5px;
-    line-height: 1.55;
-  }
-
-  /* 黑板报风格花边版块标题条 */
-  .sec-banner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: linear-gradient(90deg, transparent 0%, #f1e6d2 10%, #f1e6d2 90%, transparent 100%);
-    padding: 7px 10px;
-    margin: 16px 0 12px;
-    font-size: 16.5px;
-    font-weight: 800;
-    color: var(--red-dark);
-    letter-spacing: 0.8px;
-    border-top: 1.2px dashed rgba(196, 170, 130, 0.85);
-    border-bottom: 1.2px dashed rgba(196, 170, 130, 0.85);
-    text-align: center;
-  }
-  .sec-banner::before, .sec-banner::after {
-    content: "✦";
-    color: var(--red-soft);
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  /* 黑板报花边分隔纹饰 */
-  .lace-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin: 13px 0;
-    color: var(--gold);
-    font-size: 11.5px;
-    letter-spacing: 4px;
-  }
-  .lace-divider::before, .lace-divider::after {
-    content: "";
-    flex: 1;
-    border-bottom: 1.5px dotted var(--gold);
-  }
-
-  /* 手机高可读性字体体系 */
-  .h2-lead {
-    font-size: 19px;
-    font-weight: 800;
-    line-height: 1.4;
-    margin-bottom: 8px;
-    color: var(--ink);
-  }
-  .h3-sub {
-    font-size: 16.5px;
-    font-weight: 800;
-    line-height: 1.42;
-    margin-bottom: 6px;
-    color: var(--ink);
-  }
-  .body-text {
-    font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
-    font-size: 14.2px;
-    line-height: 1.72;
-    color: var(--ink-soft);
-    text-align: justify;
-  }
-  .source {
-    color: var(--red-dark);
-    font-weight: 600;
-    font-size: 12.6px;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
-    margin-top: 8px;
   }
-  .tag {
-    font-family: "Noto Sans CJK SC", sans-serif;
+  .almanac-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .theme-pill {
+    background: #f5dfb8;
+    color: var(--red-deep);
+    font-weight: 800;
     font-size: 11.5px;
-    color: var(--red-dark);
-    background: var(--tag-bg);
-    border: 1px solid rgba(196, 170, 130, 0.75);
-    padding: 2px 9px;
-    border-radius: 12px;
+    padding: 2.5px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+  .lunar-text {
+    color: rgba(255, 255, 255, 0.92);
+    font-weight: 600;
+  }
+  .yiji-strip {
+    background: rgba(0, 0, 0, 0.18);
+    border-left: 3px solid #f0d7b0;
+    padding: 6px 10px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #fdf6ea;
   }
 
-  /* 手机宽幅相框配图 */
-  .img-slot {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-    height: 210px;
-    border-radius: 8px;
-    background: var(--paper-soft);
-    border: 2.5px solid #fff;
-    box-shadow: 0 3px 10px rgba(66, 56, 50, 0.14);
-    margin-bottom: 11px;
-    cursor: pointer;
+  /* 主体内容容器 */
+  .content-wrap {
+    padding: 16px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
-  .img-slot img {
+
+  /* ==================== 2. 高辨识度章节标题 ==================== */
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .sec-num {
+    font-family: Georgia, serif;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1;
+    padding-right: 10px;
+    border-right: 2px solid var(--gold);
+  }
+  .sec-title-wrap { display: flex; flex-direction: column; gap: 1px; }
+  .sec-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .sec-name {
+    font-family: "Noto Serif CJK SC", "Songti SC", serif;
+    font-size: 17.5px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  /* 通用纯白悬浮卡片 */
+  .card {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(58, 42, 30, 0.07);
+    overflow: hidden;
+  }
+
+  /* ==================== 3. 版块一：焦点头条图压字 + 黑板报养生四宫格 ==================== */
+  .hero-story-img {
+    position: relative;
+    width: 100%;
+    height: 215px;
+    background: #e5dccb;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .hero-story-img img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
-  .img-hint {
+  .hero-story-overlay {
     position: absolute;
-    bottom: 0; left: 0; right: 0;
-    background: rgba(34, 27, 23, 0.72);
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.05) 30%, rgba(20,12,10,0.82) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px 15px;
+    pointer-events: none;
+  }
+  .story-badge {
+    align-self: flex-start;
+    background: var(--red);
     color: #fff;
-    font-family: "Noto Sans CJK SC", sans-serif;
-    font-size: 11px;
-    text-align: center;
-    padding: 3.5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2.5px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
   }
+  .hero-story-title {
+    font-family: "Noto Serif CJK SC", "Songti SC", serif;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.36;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    pointer-events: auto;
+  }
+  .card-pad { padding: 14px 15px; }
 
-  /* 养生贴士：校园黑板报花边画框 + 手写花哨字体 */
-  .tips-box {
-    margin: 13px 0 11px;
-    padding: 13px 14px 11px;
-    background: var(--card-bg);
-    border: 2px dashed var(--red-soft);
-    border-radius: 12px;
-    position: relative;
-    box-shadow: 3px 3px 0 rgba(217, 203, 179, 0.6);
-  }
-  .tips-box::before {
-    content: "✿ ❀";
-    position: absolute;
-    top: -11px;
-    left: 14px;
-    background: var(--paper);
-    padding: 0 6px;
-    color: var(--red-soft);
-    font-size: 14px;
-    letter-spacing: 2px;
-  }
-  .tips-box::after {
-    content: "❀ ✿";
-    position: absolute;
-    bottom: -11px;
-    right: 14px;
-    background: var(--paper);
-    padding: 0 6px;
-    color: var(--red-soft);
-    font-size: 14px;
-    letter-spacing: 2px;
-  }
-  .tips-title {
-    font-family: "Ma Shan Zheng", "KaiTi", "STKaiti", cursive, serif;
-    font-size: 20px;
-    font-weight: 400;
-    color: var(--red);
-    letter-spacing: 2px;
-    text-align: center;
-    margin-bottom: 7px;
-    padding-bottom: 5px;
-    border-bottom: 1.5px dotted var(--gold);
-  }
-  .tips-list {
-    list-style: none;
-    font-family: "ZCOOL XiaoWei", "KaiTi", "STKaiti", "FangSong", serif;
-    font-size: 15px;
-    line-height: 1.72;
-    color: #362921;
-  }
-  .tips-list li {
-    padding: 4px 0;
-    border-bottom: 1px dotted rgba(217, 203, 179, 0.7);
-  }
-  .tips-list li:last-child { border-bottom: none; }
-
-  /* 疾控防护小画框 */
-  .side-box {
-    margin-top: 13px;
-    background: #fdf9f0;
-    border: 1.5px solid var(--gold);
-    border-radius: 10px;
-    padding: 12px 14px;
-    box-shadow: 2px 2px 0 rgba(196, 170, 130, 0.35);
-  }
-  .side-box::before {
-    content: "❖ 防护贴士 ❖";
-    display: block;
-    text-align: center;
-    font-family: "Ma Shan Zheng", "KaiTi", serif;
-    font-size: 17px;
-    color: var(--green-ink);
-    letter-spacing: 2.5px;
-    margin-bottom: 7px;
-    padding-bottom: 5px;
-    border-bottom: 1.2px dashed var(--gold);
-  }
-  .side-list {
-    margin-top: 7px;
-    padding-left: 18px;
-    font-family: "Noto Sans CJK SC", sans-serif;
+  .body-text {
     font-size: 13.8px;
     line-height: 1.72;
     color: var(--ink-soft);
+    text-align: justify;
   }
-  .side-list li { margin-bottom: 5px; }
+  .source {
+    color: var(--red);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .tag {
+    font-size: 11px;
+    color: var(--red-deep);
+    background: #f8efe9;
+    padding: 2px 9px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
 
-  /* 单条新闻卡片 */
-  .news-card {
-    padding: 11px 13px;
-    background: rgba(255, 253, 248, 0.8);
-    border: 1px solid rgba(217, 203, 179, 0.85);
-    border-radius: 8px;
+  /* 养生贴士：校园黑板报手写花边画框（2×2 卡片网格，视觉跳跃感拉满） */
+  .wellness-board {
+    margin-top: 14px;
+    background: var(--sage-bg);
+    border: 2px dashed var(--sage-border);
+    border-radius: 12px;
+    padding: 13px 12px 12px;
+    position: relative;
   }
-  .sec3-cols {
+  .wellness-board::before {
+    content: "✿ ❀";
+    position: absolute;
+    top: -10px;
+    left: 14px;
+    background: var(--white);
+    padding: 0 6px;
+    color: var(--sage-ink);
+    font-size: 13px;
+  }
+  .wellness-board::after {
+    content: "❀ ✿";
+    position: absolute;
+    bottom: -10px;
+    right: 14px;
+    background: var(--white);
+    padding: 0 6px;
+    color: var(--sage-ink);
+    font-size: 13px;
+  }
+  .wellness-title {
+    font-family: "Ma Shan Zheng", "KaiTi", "STKaiti", cursive, serif;
+    font-size: 21px;
+    color: var(--sage-ink);
+    text-align: center;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .tips-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    list-style: none;
+  }
+  .tips-grid li {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(143, 174, 149, 0.55);
+    border-radius: 8px;
+    padding: 8px 9px;
+    font-family: "ZCOOL XiaoWei", "KaiTi", "STKaiti", serif;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #24362a;
+    box-shadow: 0 2px 5px rgba(44, 82, 56, 0.06);
+  }
+
+  /* 疾控防护：轻盈左侧色条提示卡（与主新闻拉开层级） */
+  .cdc-bar {
+    margin-top: 12px;
+    background: var(--cream);
+    border-left: 4px solid var(--red);
+    border-radius: 0 10px 10px 0;
+    padding: 11px 14px;
+    box-shadow: 0 2px 8px rgba(58, 42, 30, 0.05);
+  }
+  .cdc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .cdc-badge {
+    font-family: "Ma Shan Zheng", "KaiTi", serif;
+    font-size: 16px;
+    color: var(--red);
+    letter-spacing: 1.5px;
+  }
+  .cdc-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+  .cdc-list {
+    padding-left: 16px;
+    font-size: 13px;
+    line-height: 1.66;
+    color: var(--ink-soft);
+  }
+  .cdc-list li { margin-bottom: 3px; }
+
+  /* ==================== 4. 版块二：主次分明（TOP 01 大图卡 + 02/03 编号列表） ==================== */
+  .img-slot-wide {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    background: #e5dccb;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .img-slot-wide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .top-ribbon {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+  .h3-lead {
+    font-family: "Noto Serif CJK SC", "Songti SC", serif;
+    font-size: 17.5px;
+    font-weight: 900;
+    line-height: 1.38;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  /* 次条编号列表：视觉降级，主次立现 */
+  .sub-list {
+    border-top: 1px dashed var(--line);
+    background: #fcfaf6;
+    padding: 4px 15px 12px;
+  }
+  .sub-item {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 8px;
+    padding: 11px 0;
+    border-bottom: 1px dotted var(--line);
+  }
+  .sub-item:last-child { border-bottom: none; padding-bottom: 2px; }
+  .sub-num {
+    font-family: Georgia, serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.15;
+  }
+  .sub-title {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.38;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  /* ==================== 5. 版块三：前沿头条 + 时间轴速览 ==================== */
+  .timeline-wrap {
+    padding: 12px 15px 14px;
+    background: #fdfbf7;
+    border-top: 1px dashed var(--line);
+  }
+  .timeline-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--red);
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timeline-kicker::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .timeline {
+    position: relative;
+    padding-left: 16px;
+    border-left: 2px solid var(--gold-light);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .col-item {
-    padding: 10px 13px;
-    background: rgba(255, 253, 248, 0.78);
-    border-left: 3.5px solid var(--red-soft);
-    border-top: 1px dotted var(--gold);
-    border-right: 1px dotted var(--gold);
-    border-bottom: 1px dotted var(--gold);
-    border-radius: 0 8px 8px 0;
+  .tl-item { position: relative; }
+  .tl-item::before {
+    content: "";
+    position: absolute;
+    left: -21px;
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1.5px var(--gold);
+  }
+  .tl-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .tl-body {
+    font-size: 13px;
+    line-height: 1.62;
+    color: var(--ink-soft);
+    text-align: justify;
+  }
+
+  .img-hint {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(26, 22, 20, 0.72);
+    color: #fff;
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    z-index: 5;
   }
 
   .footer {
-    margin-top: 16px;
-    padding-top: 10px;
-    border-top: 1.5px dashed var(--gold);
     text-align: center;
-    font-family: "Noto Sans CJK SC", sans-serif;
-    font-size: 12px;
-    font-weight: 600;
+    padding: 4px 14px 2px;
+    font-size: 11.5px;
     color: var(--muted);
     letter-spacing: 1px;
     line-height: 1.6;
   }
-  [contenteditable="true"]:focus { outline: 2px dashed #a83226; background: rgba(255, 248, 220, 0.9); border-radius: 2px; }
+  [contenteditable="true"]:focus { outline: 2px dashed #c75b4c; background: rgba(255, 248, 220, 0.9); color: #1a1614; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -432,93 +543,142 @@
 
 <div class="viewport-wrap">
   <div id="newspaper">
-    <div class="frame">
-      <!-- 报头（手机居中大气，无图章） -->
-      <div class="masthead">
-        <div class="title-row">
-          <div class="main-title" id="f-masthead" contenteditable="true">资讯日报</div>
-          <div class="edition" id="f-edition" contenteditable="true">·上海版</div>
-        </div>
-        <div class="date-ribbon">
-          <div class="date-pill" id="f-ribbon" contenteditable="true"></div>
-        </div>
-      </div>
-
-      <!-- 万年历横条卡 -->
-      <div class="almanac">
-        <div class="almanac-head" id="f-almanac-title" contenteditable="true">【每日历 · 养生】</div>
-        <div class="almanac-body">
-          <div class="almanac-dates">
-            <span id="f-date-line" contenteditable="true"></span>
-            &nbsp;·&nbsp;
-            <span id="f-lunar" contenteditable="true"></span>
+    <!-- 杂志封面级深红首屏（无图章） -->
+    <div class="hero-header">
+      <div class="hero-top">
+        <div class="brand-block">
+          <div class="brand-kicker">SHANGHAI MEDICAL DAILY</div>
+          <div class="title-row">
+            <div class="main-title" id="f-masthead" contenteditable="true">资讯日报</div>
+            <div class="edition" id="f-edition" contenteditable="true">上海版</div>
           </div>
-          <div class="almanac-yiji" id="f-yiji" contenteditable="true"></div>
+        </div>
+        <div class="date-big-box">
+          <div class="date-day-num" id="f-day-num">01</div>
+          <div class="date-ym" id="f-ym-week">2027.01 · 星期五</div>
         </div>
       </div>
 
-      <!-- 版块一：民生健康 -->
-      <div class="sec-banner" id="f-sec1-banner" contenteditable="true">【民生健康 · 01 今日健康与防病提示】</div>
-      <div class="img-slot" id="slot-sec1" onclick="pickImage('slot-sec1')">
-        <div class="img-hint">📷 点击换图</div>
+      <div class="hero-almanac">
+        <div class="almanac-meta">
+          <span class="theme-pill" id="f-almanac-title" contenteditable="true">元旦跨年</span>
+          <span class="lunar-text" id="f-lunar" contenteditable="true"></span>
+        </div>
+        <div class="yiji-strip" id="f-yiji" contenteditable="true"></div>
       </div>
-      <div class="h2-lead" id="f-s1-title" contenteditable="true"></div>
-      <div class="body-text" id="f-s1-body" contenteditable="true"></div>
+    </div>
 
-      <!-- 黑板报花边手写风养生贴士 -->
-      <div class="tips-box">
-        <div class="tips-title" id="f-tips-title" contenteditable="true">【养生小贴士】</div>
-        <ul class="tips-list" id="f-tips-list"></ul>
-      </div>
-      <div class="tags" id="f-s1-tags"></div>
+    <div class="content-wrap">
+      <!-- ==================== 版块 01：民生健康（视觉第一焦点） ==================== -->
+      <section>
+        <div class="sec-header">
+          <div class="sec-num">01</div>
+          <div class="sec-title-wrap">
+            <div class="sec-kicker">HEALTH & WELLNESS</div>
+            <div class="sec-name" id="f-sec1-banner" contenteditable="true">民生健康 · 今日防病与养生</div>
+          </div>
+        </div>
 
-      <!-- 独立花框疾控防护贴士 -->
-      <div class="side-box">
-        <div class="h3-sub" id="f-side-title" style="font-size:15.5px;" contenteditable="true"></div>
-        <ul class="side-list" id="f-side-points"></ul>
-        <div class="source" id="f-side-source" style="margin-top:6px; text-align:right;" contenteditable="true"></div>
-      </div>
+        <div class="card">
+          <div class="hero-story-img" id="slot-sec1" onclick="pickImage('slot-sec1')">
+            <div class="img-hint">📷 点击换图</div>
+            <div class="hero-story-overlay">
+              <div class="story-badge">今日焦点</div>
+              <div class="hero-story-title" id="f-s1-title" contenteditable="true"></div>
+            </div>
+          </div>
+          <div class="card-pad">
+            <div class="body-text" id="f-s1-body" contenteditable="true"></div>
 
-      <!-- 版块二：重磅关注 -->
-      <div class="sec-banner" contenteditable="true">【重磅关注 · 02 外科新技术与医院动态】</div>
-      <div class="img-slot" id="slot-sec2" onclick="pickImage('slot-sec2')">
-        <div class="img-hint">📷 点击换图</div>
-      </div>
-      <div>
-        <div class="h3-sub" id="f-s2a-title" contenteditable="true"></div>
-        <div class="body-text" id="f-s2a-body" contenteditable="true"></div>
-        <div class="tags" id="f-s2a-tags"></div>
-      </div>
+            <!-- 黑板报手写风 2×2 养生四宫格 -->
+            <div class="wellness-board">
+              <div class="wellness-title" id="f-tips-title" contenteditable="true">养生小贴士</div>
+              <ul class="tips-grid" id="f-tips-list"></ul>
+            </div>
 
-      <div class="lace-divider">❖ ✦ ❖</div>
+            <div class="tags" id="f-s1-tags"></div>
+          </div>
+        </div>
 
-      <div class="news-card">
-        <div class="h3-sub" id="f-s2b-title" contenteditable="true"></div>
-        <div class="body-text" id="f-s2b-body" contenteditable="true"></div>
-        <div class="tags" id="f-s2b-tags"></div>
-      </div>
+        <!-- 疾控防护提示条 -->
+        <div class="cdc-bar">
+          <div class="cdc-head">
+            <span class="cdc-badge">❖ 疾控防护贴士</span>
+            <span class="source" id="f-side-source" contenteditable="true"></span>
+          </div>
+          <div class="cdc-title" id="f-side-title" contenteditable="true"></div>
+          <ul class="cdc-list" id="f-side-points"></ul>
+        </div>
+      </section>
 
-      <div class="lace-divider">❖ ✦ ❖</div>
+      <!-- ==================== 版块 02：重磅关注（主次分明：TOP1大图 + 02/03列表） ==================== -->
+      <section>
+        <div class="sec-header">
+          <div class="sec-num">02</div>
+          <div class="sec-title-wrap">
+            <div class="sec-kicker">CLINICAL HIGHLIGHTS</div>
+            <div class="sec-name" contenteditable="true">重磅关注 · 外科新技术与医院动态</div>
+          </div>
+        </div>
 
-      <div class="news-card">
-        <div class="h3-sub" id="f-s2c-title" contenteditable="true"></div>
-        <div class="body-text" id="f-s2c-body" contenteditable="true"></div>
-        <div class="tags" id="f-s2c-tags"></div>
-      </div>
+        <div class="card">
+          <div class="img-slot-wide" id="slot-sec2" onclick="pickImage('slot-sec2')">
+            <div class="top-ribbon">TOP 01 · 重磅头条</div>
+            <div class="img-hint">📷 点击换图</div>
+          </div>
+          <div class="card-pad">
+            <div class="h3-lead" id="f-s2a-title" contenteditable="true"></div>
+            <div class="body-text" id="f-s2a-body" contenteditable="true"></div>
+            <div class="tags" id="f-s2a-tags"></div>
+          </div>
 
-      <!-- 版块三：前沿进展 -->
-      <div class="sec-banner" contenteditable="true">【前沿进展 · 03 临床研究与前沿成果】</div>
-      <div class="img-slot" id="slot-sec3" onclick="pickImage('slot-sec3')">
-        <div class="img-hint">📷 点击换图</div>
-      </div>
-      <div>
-        <div class="h3-sub" id="f-s3-lead-title" contenteditable="true"></div>
-        <div class="body-text" id="f-s3-lead-body" contenteditable="true"></div>
-      </div>
+          <div class="sub-list">
+            <div class="sub-item">
+              <div class="sub-num">02</div>
+              <div>
+                <div class="sub-title" id="f-s2b-title" contenteditable="true"></div>
+                <div class="body-text" style="font-size:13.2px;" id="f-s2b-body" contenteditable="true"></div>
+                <div class="tags" id="f-s2b-tags"></div>
+              </div>
+            </div>
+            <div class="sub-item">
+              <div class="sub-num">03</div>
+              <div>
+                <div class="sub-title" id="f-s2c-title" contenteditable="true"></div>
+                <div class="body-text" style="font-size:13.2px;" id="f-s2c-body" contenteditable="true"></div>
+                <div class="tags" id="f-s2c-tags"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <div class="lace-divider">✦ ❖ ✦</div>
+      <!-- ==================== 版块 03：前沿进展（头条卡 + 速览时间轴） ==================== -->
+      <section>
+        <div class="sec-header">
+          <div class="sec-num">03</div>
+          <div class="sec-title-wrap">
+            <div class="sec-kicker">MEDICAL FRONTIERS</div>
+            <div class="sec-name" contenteditable="true">前沿进展 · 临床研究与前沿成果</div>
+          </div>
+        </div>
 
-      <div class="sec3-cols" id="f-s3-cols"></div>
+        <div class="card">
+          <div class="img-slot-wide" id="slot-sec3" onclick="pickImage('slot-sec3')">
+            <div class="top-ribbon">前沿头条</div>
+            <div class="img-hint">📷 点击换图</div>
+          </div>
+          <div class="card-pad">
+            <div class="h3-lead" id="f-s3-lead-title" contenteditable="true"></div>
+            <div class="body-text" id="f-s3-lead-body" contenteditable="true"></div>
+          </div>
+
+          <div class="timeline-wrap">
+            <div class="timeline-kicker">✦ 30秒速览 · 沪医微动态</div>
+            <div class="timeline" id="f-s3-cols"></div>
+          </div>
+        </div>
+      </section>
 
       <div class="footer" id="f-footer" contenteditable="true"></div>
     </div>
@@ -533,8 +693,14 @@
 
   function setSlotImage(slotId, src) {
     const el = document.getElementById(slotId);
-    const hint = `<div class="img-hint">📷 点击换图</div>`;
-    el.innerHTML = src ? `<img src="${src}" alt="配图" />` + hint : hint;
+    const oldImg = el.querySelector("img");
+    if (oldImg) oldImg.remove();
+    if (src) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "配图";
+      el.prepend(img);
+    }
   }
 
   let activeSlot = null;
@@ -553,18 +719,30 @@
   });
 
   function renderTags(containerId, tags) {
-    document.getElementById(containerId).innerHTML = (tags || []).map(t => `<span class="tag" contenteditable="true">${t}</span>`).join("");
+    document.getElementById(containerId).innerHTML = (tags || []).map(t => `<span class="tag" contenteditable="true"># ${t}</span>`).join("");
+  }
+
+  function parseHeroDate(dateLine) {
+    // 解析 "2027年1月1日 星期五" -> 大号日期 "01" + "2027.01 · 星期五"
+    const m = (dateLine || "").match(/(\d{4})年(\d{1,2})月(\d{1,2})日\s*(.*)/);
+    if (!m) return;
+    const y = m[1], mo = m[2].padStart(2, "0"), da = m[3].padStart(2, "0"), wk = m[4] || "";
+    document.getElementById("f-day-num").textContent = da;
+    document.getElementById("f-ym-week").textContent = `${y}.${mo}` + (wk ? ` · ${wk}` : "");
   }
 
   function applyData(d) {
     document.getElementById("f-masthead").textContent = d.masthead || "资讯日报";
-    document.getElementById("f-edition").textContent = "·" + (d.edition || "上海版");
-    document.getElementById("f-almanac-title").textContent = d.almanac_title || "【每日历 · 养生】";
-    document.getElementById("f-date-line").textContent = d.date_line || "";
+    document.getElementById("f-edition").textContent = d.edition || "上海版";
+    parseHeroDate(d.date_line);
+
+    const alTitle = (d.almanac_title || "每日养生").replace(/[【】]/g, "");
+    document.getElementById("f-almanac-title").textContent = alTitle;
     document.getElementById("f-lunar").textContent = d.lunar_date || "";
     document.getElementById("f-yiji").innerHTML = (d.yiji || "").replace(/\n/g, "<br>");
-    document.getElementById("f-ribbon").textContent = d.ribbon || "";
-    document.getElementById("f-sec1-banner").textContent = d.sec1_banner || "【民生健康 · 01 今日健康与防病提示】";
+
+    const s1Banner = (d.sec1_banner || "民生健康 · 今日防病与养生").replace(/[【】]/g, "").replace("01 ", "");
+    document.getElementById("f-sec1-banner").textContent = s1Banner;
 
     const imgs = d.images || {};
     setSlotImage("slot-sec1", imgs.sec1);
@@ -573,32 +751,32 @@
 
     const s1 = d.sec1 || {};
     document.getElementById("f-s1-title").textContent = s1.title || "";
-    document.getElementById("f-s1-body").innerHTML = `${s1.body || ""} <span class="source">（出处：${s1.source || "上海卫健"}）</span>`;
-    document.getElementById("f-tips-title").textContent = s1.tips_title || "【养生小贴士】";
+    document.getElementById("f-s1-body").innerHTML = `${s1.body || ""} <span class="source">（${s1.source || "上海卫健"}）</span>`;
+    document.getElementById("f-tips-title").textContent = (s1.tips_title || "养生小贴士").replace(/[【】]/g, "");
     document.getElementById("f-tips-list").innerHTML = (s1.tips || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
     renderTags("f-s1-tags", s1.tags);
 
     const side = s1.sidebar || {};
     document.getElementById("f-side-title").textContent = side.title || "";
     document.getElementById("f-side-points").innerHTML = (side.points || []).map(x => `<li contenteditable="true">${x}</li>`).join("");
-    document.getElementById("f-side-source").textContent = side.source ? `（出处：${side.source}）` : "";
+    document.getElementById("f-side-source").textContent = side.source ? `${side.source}` : "";
 
     const s2 = d.sec2 || [];
     ["s2a", "s2b", "s2c"].forEach((key, idx) => {
       const item = s2[idx] || {};
       document.getElementById(`f-${key}-title`).textContent = item.title || "";
-      document.getElementById(`f-${key}-body`).innerHTML = `${item.body || ""} <span class="source">（出处：${item.source || "上海三甲"}）</span>`;
+      document.getElementById(`f-${key}-body`).innerHTML = `${item.body || ""} <span class="source">（${item.source || "上海三甲"}）</span>`;
       renderTags(`f-${key}-tags`, item.tags);
     });
 
     const s3 = d.sec3 || {};
     const lead = s3.lead || {};
     document.getElementById("f-s3-lead-title").textContent = lead.title || "";
-    document.getElementById("f-s3-lead-body").innerHTML = `${lead.body || ""} <span class="source">（出处：${lead.source || "上海三甲"}）</span>`;
+    document.getElementById("f-s3-lead-body").innerHTML = `${lead.body || ""} <span class="source">（${lead.source || "上海三甲"}）</span>`;
     document.getElementById("f-s3-cols").innerHTML = (s3.cols || []).slice(0, 3).map(c => `
-      <div class="col-item">
-        <div class="h3-sub" style="font-size:15.5px;" contenteditable="true">${c.title || ""}</div>
-        <div class="body-text" style="font-size:13.8px; line-height:1.68;" contenteditable="true">${c.body || ""} <span class="source">（出处：${c.source || "上海三甲"}）</span></div>
+      <div class="tl-item">
+        <div class="tl-title" contenteditable="true">${c.title || ""}</div>
+        <div class="tl-body" contenteditable="true">${c.body || ""} <span class="source">（${c.source || "上海三甲"}）</span></div>
       </div>
     `).join("");
 
@@ -619,7 +797,7 @@
     btn.disabled = true;
     document.querySelectorAll(".img-hint").forEach(x => x.style.display = "none");
     try {
-      const canvas = await html2canvas(document.getElementById("newspaper"), { scale: 2, backgroundColor: "#faf6ee", useCORS: true });
+      const canvas = await html2canvas(document.getElementById("newspaper"), { scale: 2, backgroundColor: "#f2ece1", useCORS: true });
       const link = document.createElement("a");
       link.download = `沪医日报_${new Date().toISOString().slice(0, 10)}.png`;
       link.href = canvas.toDataURL("image/png");
