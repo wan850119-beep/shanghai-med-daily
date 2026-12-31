@@ -20,7 +20,6 @@ LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://generativelanguage.google
 RAW_LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-3.5-flash-lite").strip()
 PAGES_URL = os.environ.get("PAGES_URL", "").strip()
 
-# 防呆纠错：如果 LLM_MODEL 误填了网址或密钥，或仍是已下线的旧模型，自动切换到最新可用模型
 DEPRECATED_MODELS = {"gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash", "gemini-1.5-pro"}
 if (
     not RAW_LLM_MODEL
@@ -37,7 +36,97 @@ HEADERS = {
     "Accept-Language": "zh-CN,zh;q=0.9",
 }
 
-# 版块一（民生健康）：温暖中式茶饮 / 上海风景 / 养生生活美图
+# 1900-2050 精确农历压缩表（纯 Python 计算，0 误差，彻底杜绝大模型算错农历）
+LUNAR_INFO = [
+    0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+    0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+    0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+    0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+    0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+    0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+    0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+    0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
+    0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+    0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x05ac0, 0x0ab60, 0x096d5, 0x092e0,
+    0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+    0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+    0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+    0x05aa0, 0x076a3, 0x096d0, 0x04afb, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+    0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+    0x14b63,
+]
+
+
+def solar_to_lunar(year, month, day):
+    """公历转精确农历（如：农历 丙午年冬月廿四）"""
+    base = datetime.date(1900, 1, 31)
+    offset = (datetime.date(year, month, day) - base).days
+
+    def leap_month(y):
+        return LUNAR_INFO[y - 1900] & 0xF
+
+    def leap_days(y):
+        if leap_month(y):
+            return 30 if (LUNAR_INFO[y - 1900] & 0x10000) else 29
+        return 0
+
+    def month_days(y, m):
+        return 30 if (LUNAR_INFO[y - 1900] & (0x10000 >> m)) else 29
+
+    def year_days(y):
+        s = 348
+        info = LUNAR_INFO[y - 1900]
+        i = 0x8000
+        while i > 0x8:
+            if info & i:
+                s += 1
+            i >>= 1
+        return s + leap_days(y)
+
+    i_year = 1900
+    while i_year < 2051 and offset > 0:
+        d_y = year_days(i_year)
+        if offset < d_y:
+            break
+        offset -= d_y
+        i_year += 1
+
+    leap = leap_month(i_year)
+    is_leap = False
+    i_month = 1
+    while i_month < 13 and offset > 0:
+        if leap > 0 and i_month == (leap + 1) and not is_leap:
+            i_month -= 1
+            is_leap = True
+            d_m = leap_days(i_year)
+        else:
+            d_m = month_days(i_year, i_month)
+        if offset < d_m:
+            break
+        offset -= d_m
+        if is_leap and i_month == leap:
+            is_leap = False
+        i_month += 1
+
+    i_day = offset + 1
+    gan = "甲乙丙丁戊己庚辛壬癸"
+    zhi = "子丑寅卯辰巳午未申酉戌亥"
+    gz = gan[(i_year - 4) % 10] + zhi[(i_year - 4) % 12]
+    m_names = ["", "正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"]
+    d_ten = ["初", "十", "廿", "三"]
+    d_num = ["十", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+    if i_day == 10:
+        d_str = "初十"
+    elif i_day == 20:
+        d_str = "二十"
+    elif i_day == 30:
+        d_str = "三十"
+    else:
+        d_str = d_ten[i_day // 10] + d_num[i_day % 10]
+    m_str = ("闰" if is_leap else "") + m_names[i_month] + "月"
+    return f"农历 {gz}年{m_str}{d_str}"
+
+
 CN_SCENERY_KEYWORDS = [
     "中式 养生 茶饮 温暖 摄影",
     "上海 梧桐 阳光 风景 摄影",
@@ -46,7 +135,6 @@ CN_SCENERY_KEYWORDS = [
     "上海 外滩 清晨 风景",
 ]
 
-# 二十四节气（公历近似日期）与专属中医养生要点
 SOLAR_TERMS = [
     ((1, 5), "小寒", "温肾助阳，宜食羊肉汤、核桃、黑芝麻，护好头颈与足底。"),
     ((1, 20), "大寒", "由大补转平补，可饮陈皮生姜红枣茶，早睡晚起避风寒。"),
@@ -74,37 +162,36 @@ SOLAR_TERMS = [
     ((12, 21), "冬至", "冬至一阳生，进补防寒并重，宜食当归生姜羊肉汤，早睡藏阳。"),
 ]
 
-# 中国节日为主 + 国际通用/健康节日为辅
 FESTIVALS = {
-    (1, 1): ("元旦跨年", "岁首开年，宜迎新祈福、清淡饮食；忌熬夜暴饮"),
-    (12, 31): ("跨年迎新", "岁末辞旧，宜保暖早歇、清润护胃；忌熬夜贪凉"),
-    (3, 8): ("妇女节", "关爱女性健康，宜定期筛查、补铁养血；忌过度劳累"),
-    (3, 21): ("世界睡眠日", "优质睡眠是最好的补药，宜早睡静心；忌睡前刷屏"),
-    (4, 7): ("世界卫生日", "健康第一责任人，宜控盐控油、定期体检；忌久坐不动"),
-    (5, 1): ("五一劳动节", "假期劳逸结合，宜防晒补水、舒展颈肩；忌暴饮暴食"),
-    (6, 1): ("儿童节", "守护儿童成长，宜户外运动、均衡营养；忌贪食冷饮"),
-    (9, 29): ("世界心脏日", "护心从日常做起，宜有氧运动、监测血压；忌情绪激动"),
-    (10, 1): ("国庆佳节", "欢度国庆，宜规律服药、清淡饮食；忌生冷混杂"),
-    (11, 14): ("世界糖尿病日", "科学控糖，宜粗细搭配、餐后散步；忌高糖高脂"),
-    (12, 25): ("圣诞冬日", "岁末聚会增多，宜防风保暖、温茶消食；忌贪杯受寒"),
+    (1, 1): ("元旦跨年", "宜：迎新祈福 清淡饮食\n忌：熬夜过劳 贪杯受凉"),
+    (12, 31): ("跨年迎新", "宜：保暖早歇 清润护胃\n忌：熬夜贪凉 暴饮暴食"),
+    (3, 8): ("妇女节", "宜：定期筛查 补铁养血\n忌：过度劳累 情绪郁结"),
+    (3, 21): ("世界睡眠日", "宜：早睡静心 温水泡脚\n忌：睡前刷屏 浓茶咖啡"),
+    (4, 7): ("世界卫生日", "宜：控盐控油 定期体检\n忌：久坐不动 烟酒无度"),
+    (5, 1): ("五一劳动节", "宜：防晒补水 舒展颈肩\n忌：暴饮暴食 过度疲惫"),
+    (6, 1): ("儿童节", "宜：户外运动 均衡营养\n忌：贪食冷饮 久看屏幕"),
+    (9, 29): ("世界心脏日", "宜：有氧运动 监测血压\n忌：情绪激动 高盐高脂"),
+    (10, 1): ("国庆佳节", "宜：规律服药 清淡饮食\n忌：生冷混杂 久坐乘车"),
+    (11, 14): ("世界糖尿病日", "宜：粗细搭配 餐后散步\n忌：高糖高脂 漏测血糖"),
+    (12, 25): ("圣诞冬日", "宜：防风保暖 温茶消食\n忌：贪杯受寒 熬夜聚餐"),
 }
 
 LUNAR_FESTIVALS = {
-    (2026, 2, 16): ("除夕守岁", "辞旧迎新，宜年夜饭七分饱、按时服药；忌通宵熬夜"),
-    (2026, 2, 17): ("春节新春", "恭贺新春，宜防寒防流感、山楂陈皮解腻；忌暴饮暴食"),
-    (2026, 3, 3): ("元宵佳节", "团圆佳节，宜汤圆浅尝、搭配温茶；忌睡前过饱"),
-    (2026, 6, 19): ("端午安康", "挂艾辟秽，宜热食清淡小粽；忌粽子配冰饮"),
-    (2026, 8, 19): ("七夕佳节", "夏末初秋，宜晚间防凉、清淡晚膳；忌贪凉受风"),
-    (2026, 9, 25): ("中秋团圆", "千里共婵娟，宜月饼切块配绿茶；忌高糖过量"),
-    (2026, 10, 18): ("重阳敬老", "登高赏秋，宜护膝量力、饮菊花茶；忌受寒着凉"),
-    (2027, 1, 15): ("腊八迎春", "温补脾胃，宜热食杂粮腊八粥；忌额外多糖"),
-    (2027, 2, 5): ("除夕守岁", "阖家团圆，宜饮食有节、温暖守岁；忌贪杯熬夜"),
-    (2027, 2, 6): ("春节新春", "新春大吉，宜规律作息、防呼吸道感染；忌劳累受凉"),
-    (2027, 2, 20): ("元宵佳节", "团圆佳节，宜汤圆浅尝、搭配温茶；忌睡前过饱"),
-    (2027, 6, 9): ("端午安康", "挂艾辟秽，宜热食清淡小粽；忌粽子配冰饮"),
-    (2027, 8, 8): ("七夕佳节", "夏末初秋，宜晚间防凉、清淡晚膳；忌贪凉受风"),
-    (2027, 9, 15): ("中秋团圆", "千里共婵娟，宜月饼切块配绿茶；忌高糖过量"),
-    (2027, 10, 8): ("重阳敬老", "登高赏秋，宜护膝量力、饮菊花茶；忌受寒着凉"),
+    (2026, 2, 16): ("除夕守岁", "宜：七分饱餐 按时服药\n忌：通宵熬夜 油腻过量"),
+    (2026, 2, 17): ("春节新春", "宜：防寒保暖 温茶解腻\n忌：暴饮暴食 贪杯受凉"),
+    (2026, 3, 3): ("元宵佳节", "宜：汤圆浅尝 搭配温茶\n忌：睡前过饱 甜腻过量"),
+    (2026, 6, 19): ("端午安康", "宜：热食小粽 挂艾辟秽\n忌：粽配冰饮 贪凉伤胃"),
+    (2026, 8, 19): ("七夕佳节", "宜：晚间防凉 清淡晚膳\n忌：贪凉受风 熬夜劳神"),
+    (2026, 9, 25): ("中秋团圆", "宜：月饼配茶 赏月添衣\n忌：高糖过量 露寒着凉"),
+    (2026, 10, 18): ("重阳敬老", "宜：护膝登高 饮菊花茶\n忌：受寒着凉 剧烈运动"),
+    (2027, 1, 15): ("腊八迎春", "宜：热食杂粮 温补脾胃\n忌：额外多糖 贪凉受风"),
+    (2027, 2, 5): ("除夕守岁", "宜：饮食有节 温暖守岁\n忌：贪杯熬夜 漏服慢药"),
+    (2027, 2, 6): ("春节新春", "宜：规律作息 防呼吸道\n忌：劳累受凉 暴饮暴食"),
+    (2027, 2, 20): ("元宵佳节", "宜：汤圆浅尝 搭配温茶\n忌：睡前过饱 甜腻过量"),
+    (2027, 6, 9): ("端午安康", "宜：热食小粽 挂艾辟秽\n忌：粽配冰饮 贪凉伤胃"),
+    (2027, 8, 8): ("七夕佳节", "宜：晚间防凉 清淡晚膳\n忌：贪凉受风 熬夜劳神"),
+    (2027, 9, 15): ("中秋团圆", "宜：月饼配茶 赏月添衣\n忌：高糖过量 露寒着凉"),
+    (2027, 10, 8): ("重阳敬老", "宜：护膝登高 饮菊花茶\n忌：受寒着凉 剧烈运动"),
 }
 
 
@@ -124,15 +211,16 @@ def get_calendar_context(target_dt):
     if fest:
         theme_name, theme_yiji = fest
     elif exact_term:
-        theme_name, theme_yiji = f"{exact_term[0]}节气", exact_term[1]
+        theme_name, theme_yiji = f"{exact_term[0]}节气", "宜：顺时调养 规律作息\n忌：熬夜劳累 贪凉受风"
     else:
-        theme_name, theme_yiji = f"{current_term[1]}养生", current_term[2]
+        theme_name, theme_yiji = f"{current_term[1]}养生", "宜：顺时调养 规律作息\n忌：熬夜劳累 贪凉受风"
 
     return {
         "term_name": current_term[1],
         "term_tip": current_term[2],
         "theme_name": theme_name,
         "theme_yiji": theme_yiji,
+        "lunar_str": solar_to_lunar(y, m, d),
         "has_special": bool(fest or exact_term),
     }
 
@@ -207,7 +295,6 @@ def fetch_article_og_image(article_url):
 
 
 def fetch_bing_cn_image(query, aspect=None):
-    # 过滤掉纯文字海报/攻略图，优先抓实景摄影
     qft_parts = ["+filterui:photo-photo"]
     if aspect == "wide":
         qft_parts.append("+filterui:aspect-wide")
@@ -232,7 +319,6 @@ def fetch_bing_cn_image(query, aspect=None):
 
 
 def fetch_openverse_medical_fallback(query, aspect="wide"):
-    """医疗版块专用保底图源（绝不降级成风景壁纸）"""
     url = (
         f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(query)}"
         f"&category=photograph&aspect_ratio={aspect}&page_size=12"
@@ -240,7 +326,7 @@ def fetch_openverse_medical_fallback(query, aspect="wide"):
     try:
         results = requests.get(url, headers={"User-Agent": "ShanghaiMedDaily/1.0"}, timeout=12).json().get("results", [])
         random.shuffle(results)
-        for item in results[:4]:
+        for item in results[:5]:
             img = download_valid_image(item.get("thumbnail") or item.get("url"))
             if img:
                 return img
@@ -250,7 +336,6 @@ def fetch_openverse_medical_fallback(query, aspect="wide"):
 
 
 def fetch_bing_wallpaper(idx_offset=0):
-    """版块一（民生健康）专用风景保底"""
     try:
         url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN"
         imgs = requests.get(url, headers=HEADERS, timeout=12).json().get("images", [])
@@ -266,31 +351,31 @@ def prepare_images(data, raw_items, day_index):
     web_imgs, data_uri_imgs = {}, {}
     os.makedirs("docs/assets", exist_ok=True)
 
-    # 版块一：中国风景/茶饮生活美图
     s1_bytes = (
         fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall")
         or fetch_bing_cn_image("上海 风景 阳光 摄影")
         or fetch_bing_wallpaper(0)
     )
 
-    # 版块二：优先抓原文配图 -> 必应搜新闻标题+实景 -> 必应搜中国医院临床 -> Openverse 医疗保底
-    s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 微创手术")
+    s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 临床医生")
     s2_link = raw_items[1]["link"] if len(raw_items) > 1 else ""
     s2_bytes = (
         fetch_article_og_image(s2_link)
-        or fetch_bing_cn_image(f"{s2_title} 实景 摄影", aspect="wide")
-        or fetch_bing_cn_image("中国 三甲医院 医生 临床 实景")
-        or fetch_openverse_medical_fallback("hospital surgery clinic", aspect="wide")
+        or fetch_bing_cn_image(f"{s2_title} 医院 实景", aspect="wide")
+        or fetch_bing_cn_image("上海 三甲医院 医生 手术室 实景", aspect="wide")
+        or fetch_openverse_medical_fallback("hospital doctor clinic", aspect="wide")
+        or fetch_bing_wallpaper(2)
     )
 
-    # 版块三：优先抓原文配图 -> 必应搜前沿标题+科研实景 -> 必应搜医学科研 -> Openverse 科研保底
     s3_title = data.get("sec3", {}).get("lead", {}).get("title", "中国 医学科研 实验室")
     s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
     s3_bytes = (
         fetch_article_og_image(s3_link)
-        or fetch_bing_cn_image(f"{s3_title} 医学 实景 摄影", aspect="tall")
-        or fetch_bing_cn_image("中国 医学科研 实验室 显微镜 摄影")
-        or fetch_openverse_medical_fallback("medical laboratory microscope", aspect="tall")
+        or fetch_bing_cn_image(f"{s3_title} 医院 医学 摄影", aspect="tall")
+        or fetch_bing_cn_image("中国 医学科研 实验室 显微镜")
+        or fetch_openverse_medical_fallback("medical laboratory science", aspect="tall")
+        or fetch_openverse_medical_fallback("hospital medical research", aspect="wide")
+        or fetch_bing_wallpaper(4)
     )
 
     for key, img_bytes in [("sec1", s1_bytes), ("sec2", s2_bytes), ("sec3", s3_bytes)]:
@@ -307,14 +392,12 @@ def prepare_images(data, raw_items, day_index):
 
 
 def call_llm_raw(prompt):
-    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口（强制 JSON 输出）"""
     models_to_try = [LLM_MODEL]
     if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
         for m in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
             if m not in models_to_try:
                 models_to_try.append(m)
 
-    # 1. 先尝试 OpenAI 兼容接口（开启 json_object 强制合法 JSON）
     for m in models_to_try:
         try:
             client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
@@ -329,7 +412,6 @@ def call_llm_raw(prompt):
         except Exception as e1:
             print(f"OpenAI 兼容接口调用失败 ({m}): {e1}")
 
-    # 2. 降级尝试 Gemini 原生 REST 接口（开启 application/json）
     if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
         for m in models_to_try:
             try:
@@ -349,13 +431,11 @@ def call_llm_raw(prompt):
 
 
 def parse_llm_json(text):
-    """强容错 JSON 解析：自动剥离 Markdown 包裹与尾随逗号"""
     text = text.strip()
     start = text.find("{")
     end = text.rfind("}")
     if start != -1 and end != -1 and end > start:
         text = text[start : end + 1]
-    # 清理常见的 JSON 尾随逗号错误，如 ,} 或 ,]
     text = re.sub(r",\s*([}\]])", r"\1", text)
     return json.loads(text)
 
@@ -375,11 +455,10 @@ def build_fallback(cfg, raw_items, date_info, cal_ctx):
     return {
         "masthead": cfg["masthead"],
         "edition": cfg["edition"],
-        "solar_badge": f"{term}时令",
         "almanac_title": f"【{theme} · 万年历】",
         "date_line": date_info["date_line"],
-        "lunar_date": f"当前节气：{term}",
-        "yiji": cal_ctx["theme_yiji"].replace("；", "\n"),
+        "lunar_date": cal_ctx["lunar_str"],
+        "yiji": cal_ctx["theme_yiji"],
         "ribbon": f"{date_info['cn_date']} · {cfg['subtitle']}",
         "sec1_banner": f"【民生健康 · 01 今日健康与防病提示{banner_suffix}】",
         "sec1": {
@@ -430,13 +509,15 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
     term = cal_ctx["term_name"]
     banner_suffix = f" · {theme}特辑" if cal_ctx["has_special"] else f" · {term}养生"
 
-    prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。本期早报发布日期是 {date_info['date_line']}，对应节点/节气：【{theme} / {term}】。
+    prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。本期早报发布日期是 {date_info['date_line']}（{cal_ctx['lunar_str']}），对应节点/节气：【{theme} / {term}】。
 核心采编风格：{cfg['editorial_style']}
-要求：文案必须精炼、有干货、绝不重复标题！版块一的4条【养生小贴士】必须包含“时令食疗/茶饮 + 起居护养 + 穴位/运动”，让普通人看了马上能用。
+重要要求：
+1. 文案必须精炼、有干货、绝不重复标题！
+2. 版块一的4条【养生小贴士】必须包含“时令食疗/茶饮 + 起居护养 + 穴位/运动”。
+3. 版块三的 `cols` 数组必须填满 3 条不同的上海前沿临床/医院研究短讯，绝不能为空！
 请严格输出合法的 JSON 对象（所有键名和字符串都用双引号，不要尾随逗号，不要 Markdown 代码块）：
 {{
   "almanac_title": "【{theme} · 万年历】",
-  "lunar_date": "写明 {date_info['cn_date']} 当天对应的农历日期（如 农历 丙午年冬月廿三）",
   "yiji": "宜：6-10字\\n忌：6-10字",
   "sec1_banner": "【民生健康 · 01 今日健康与防病提示{banner_suffix}】",
   "sec1": {{
@@ -475,8 +556,17 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
         return fallback
     try:
         parsed = parse_llm_json(text)
+        fallback_sec3_cols = fallback["sec3"]["cols"]
         fallback.update(parsed)
-        print("✅ 大模型精炼排版成功！")
+        # 强制使用 Python 精确计算的农历日期，绝不让大模型瞎猜
+        fallback["lunar_date"] = cal_ctx["lunar_str"]
+        sec3 = fallback.get("sec3") or {}
+        cols = sec3.get("cols") or []
+        if len(cols) < 3:
+            cols = cols + fallback_sec3_cols[len(cols):3]
+            sec3["cols"] = cols
+            fallback["sec3"] = sec3
+        print(f"✅ 大模型精炼排版成功！精确农历：{cal_ctx['lunar_str']}")
         return fallback
     except Exception as e:
         print(f"LLM JSON 解析失败: {e}")
