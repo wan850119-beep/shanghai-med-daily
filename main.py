@@ -25,118 +25,105 @@ HEADERS = {
     "Accept-Language": "zh-CN,zh;q=0.9",
 }
 
-# 版块一（民生健康）：中国风景 / 上海晨景 / 中式养生生活随机美图关键词
+# 版块一（民生健康）：温暖中式茶饮 / 上海风景 / 养生生活美图
 CN_SCENERY_KEYWORDS = [
-    "上海 外滩 晨光 风景 摄影",
-    "上海 梧桐树 阳光 街景",
-    "中国 江南 园林 风景 摄影",
     "中式 养生 茶饮 温暖 摄影",
-    "清晨 公园 阳光 散步 风景",
-    "中国 二十四节气 风景 摄影",
+    "上海 梧桐 阳光 风景 摄影",
+    "江南 园林 晨光 摄影",
+    "热茶 红枣 养生 生活 摄影",
+    "上海 外滩 清晨 风景",
 ]
 
 # 二十四节气（公历近似日期）与专属中医养生要点
 SOLAR_TERMS = [
-    ((1, 5), "小寒", "小寒大寒，冷成冰团。重在温肾助阳，宜食羊肉汤、核桃、黑芝麻，护好头颈与足底。"),
-    ((1, 20), "大寒", "大寒岁末，阴极阳生。饮食由大补转为平补，可饮陈皮生姜红枣茶，早睡晚起避风寒。"),
-    ((2, 4), "立春", "立春阳气初生，重在疏肝理气。宜食韭菜、春芽、豆芽，少酸增甘，多去户外舒展筋骨。"),
-    ((2, 19), "雨水", "雨水湿气渐起，重在健脾祛湿。宜食山药、薏米、红豆粥，注意“春捂”防倒春寒。"),
-    ((3, 5), "惊蛰", "惊蛰春雷动，肝火易旺。宜食雪梨、百合、菠菜润肺清肝，规律作息忌熬夜动怒。"),
-    ((3, 20), "春分", "春分昼夜平分，重在调和阴阳。饮食忌大热大寒，宜食春笋、荠菜，保持心情舒畅。"),
-    ((4, 4), "清明", "清明踏青时节，重在柔肝护肺。过敏体质外出注意防护，饮食清淡，可饮菊花枸杞茶。"),
-    ((4, 20), "谷雨", "谷雨雨生百谷，湿邪易困脾。宜食冬瓜、芡实、香椿，晚间热水泡脚助眠祛湿。"),
-    ((5, 5), "立夏", "立夏入夏养心，重在清心降火。宜食莲子、红豆、苦瓜，午间小憩 20 分钟养心神。"),
-    ((5, 21), "小满", "小满湿热渐盛，防皮肤与肠胃不适。宜食丝瓜、绿豆、赤小豆，忌贪食生冷冰饮。"),
-    ((6, 5), "芒种", "芒种湿热交蒸，易感倦怠。宜食酸梅汤、冬瓜薏米汤生津解暑，勤补水忌大汗吹冷风。"),
-    ((6, 21), "夏至", "夏至阳极阴生，护阳防暑并重。空调温度不低于 26℃，宜食凉面、荷叶粥、西红柿。"),
-    ((7, 7), "小暑", "小暑入伏前奏，谨防中暑与情绪焦躁。宜食黄鳝、莲藕、绿豆汤，傍晚适度散步微汗。"),
-    ((7, 22), "大暑", "大暑一年最热，重在清热益气。可饮西洋参麦冬茶，慢病人群高温时段减少外出。"),
-    ((8, 7), "立秋", "立秋暑热未消、秋燥渐起。宜“平补润燥”，多食银耳、梨、蜂蜜，贴秋膘忌过于油腻。"),
-    ((8, 23), "处暑", "处暑出暑，昼夜温差加大。重在滋阴润肺、防“秋乏”，早睡早起，多食百合、莲藕。"),
-    ((9, 7), "白露", "白露身不露，早晚添衣护肚脐与脚踝。宜食白萝卜、山药、银耳羹，防呼吸道敏感。"),
-    ((9, 23), "秋分", "秋分凉燥明显，重在润肺生津。宜食秋梨、芝麻、核桃、柚子，保持室内适宜湿度。"),
-    ((10, 8), "寒露", "寒露脚不露，防心脑血管受冷收缩。宜睡前温水泡脚，饮食温润，多食南瓜、板栗。"),
-    ((10, 23), "霜降", "霜降补冬不如补霜降，重在健脾养胃、防寒护膝。宜食柿子、白萝卜炖牛肉、山药。"),
-    ((11, 7), "立冬", "立冬藏精蓄锐，重在温补肾阳。宜食黑豆、羊肉、栗子，晨练待日出后再出门。"),
-    ((11, 22), "小雪", "小雪天寒易郁，多晒背补阳气。宜食黑木耳、菠菜、萝卜汤，防室内干燥多饮温水。"),
-    ((12, 7), "大雪", "大雪进补正当时，护好心脑血管。宜食红枣桂圆粥、莲藕排骨汤，监测晨起血压。"),
-    ((12, 21), "冬至", "冬至一阳生，进补与防寒并重。宜食饺子、汤圆、当归生姜羊肉汤，早睡养阴藏阳。"),
+    ((1, 5), "小寒", "温肾助阳，宜食羊肉汤、核桃、黑芝麻，护好头颈与足底。"),
+    ((1, 20), "大寒", "由大补转平补，可饮陈皮生姜红枣茶，早睡晚起避风寒。"),
+    ((2, 4), "立春", "疏肝理气，宜食韭菜、春芽，少酸增甘，多去户外舒展筋骨。"),
+    ((2, 19), "雨水", "健脾祛湿，宜食山药、薏米、红豆粥，注意春捂防倒春寒。"),
+    ((3, 5), "惊蛰", "润肺清肝，宜食雪梨、百合、菠菜，规律作息忌熬夜动怒。"),
+    ((3, 20), "春分", "调和阴阳，饮食忌大热大寒，宜食春笋、荠菜，心情舒畅。"),
+    ((4, 4), "清明", "柔肝护肺，过敏体质外出注意防护，可饮菊花枸杞茶。"),
+    ((4, 20), "谷雨", "祛湿健脾，宜食冬瓜、芡实、香椿，晚间热水泡脚助眠。"),
+    ((5, 5), "立夏", "清心降火，宜食莲子、红豆、苦瓜，午间小憩20分钟养心神。"),
+    ((5, 21), "小满", "防湿热困脾，宜食丝瓜、绿豆、赤小豆，忌贪食生冷冰饮。"),
+    ((6, 5), "芒种", "生津解暑，宜食酸梅汤、冬瓜薏米汤，勤补水忌大汗吹风。"),
+    ((6, 21), "夏至", "护阳防暑，空调不低于26℃，宜食荷叶粥、西红柿。"),
+    ((7, 7), "小暑", "谨防中暑，宜食黄鳝、莲藕、绿豆汤，傍晚适度散步微汗。"),
+    ((7, 22), "大暑", "清热益气，可饮西洋参麦冬茶，慢病人群高温时段少外出。"),
+    ((8, 7), "立秋", "平补润燥，多食银耳、梨、蜂蜜，贴秋膘忌过于油腻。"),
+    ((8, 23), "处暑", "滋阴润肺防秋乏，早睡早起，多食百合、莲藕。"),
+    ((9, 7), "白露", "早晚添衣护肚脐脚踝，宜食白萝卜、山药、银耳羹。"),
+    ((9, 23), "秋分", "润肺生津，宜食秋梨、芝麻、核桃、柚子，保持室内湿度。"),
+    ((10, 8), "寒露", "防心脑血管受冷收缩，睡前温水泡脚，多食南瓜、板栗。"),
+    ((10, 23), "霜降", "健脾养胃护膝，宜食白萝卜炖牛肉、山药、柿子。"),
+    ((11, 7), "立冬", "温补肾阳，宜食黑豆、羊肉、栗子，晨练待日出后出门。"),
+    ((11, 22), "小雪", "多晒背补阳气，宜食黑木耳、菠菜、萝卜汤，多饮温水。"),
+    ((12, 7), "大雪", "护好心脑血管，宜食红枣桂圆粥、莲藕排骨汤，监测血压。"),
+    ((12, 21), "冬至", "冬至一阳生，进补防寒并重，宜食当归生姜羊肉汤，早睡藏阳。"),
 ]
 
-# 中国节日为主 + 国际通用/健康节日为辅（支持公历固定日 + 2026-2027 农历大节）
+# 中国节日为主 + 国际通用/健康节日为辅
 FESTIVALS = {
-    # 公历中国节日 & 国际通用/健康日 (月, 日)
-    (1, 1): ("元旦", "中国法定节日", "新年伊始万象更新！节日期间聚餐增多，提醒市民饮食七分饱、少酒护肝，早睡调作息，以饱满状态开启健康新一年。"),
-    (12, 31): ("跨年迎新", "岁末特别策划", "明日即将迎来元旦！岁末跨年谨防熬夜与降温受寒，心脑血管慢病人群注意保暖与按时服药，平安健康迎新年。"),
-    (3, 8): ("国际妇女节", "国际节日", "关爱女性全周期健康：建议适龄女性定期关注两癌筛查、甲状腺及骨密度检查，日常注重补铁养血与情绪疏解。"),
-    (3, 21): ("世界睡眠日", "国际健康日", "优质睡眠是最好的“补药”：建议睡前 1 小时远离手机蓝光，固定起床时间，长期失眠可至三甲医院睡眠门诊评估。"),
-    (4, 7): ("世界卫生日", "国际健康日", "践行“每个人是自己健康第一责任人”理念，定期体检、控盐控油、戒烟限酒，把慢病防线前移。"),
-    (5, 1): ("五一国际劳动节", "法定节日", "小长假出游或居家休整，注意防晒补水、劳逸结合；久坐伏案人群趁假期舒展颈肩腰背，远离“假日疲劳”。"),
-    (6, 1): ("国际儿童节", "国际节日", "守护儿童健康成长：关注视力防控（每日户外 2 小时）、均衡营养与脊柱发育，做好夏季防蚊与手足口预防。"),
-    (9, 29): ("世界心脏日", "国际健康日", "护心从日常做起：每周保持 150 分钟中等强度有氧运动，控制血压、血脂、血糖，出现胸闷胸痛及时就医。"),
-    (10, 1): ("国庆节", "中国法定节日", "欢度国庆佳节！长假出行备好常用药，饮食切忌暴饮暴食与生冷混杂，老年群体长途乘车注意活动下肢防血栓。"),
-    (11, 14): ("世界糖尿病日", "国际健康日", "科学控糖重在“管住嘴、迈开腿”：主食粗细搭配，餐后散步 20 分钟，高危人群定期监测空腹及餐后血糖。"),
-    (12, 25): ("圣诞节", "国际通用节日", "岁末冬日聚会增多，室内外温差大，外出注意防风保暖，聚餐后适当饮用温热消食茶，呵护肠胃健康。"),
+    (1, 1): ("元旦跨年", "岁首开年，宜迎新祈福、清淡饮食；忌熬夜暴饮"),
+    (12, 31): ("跨年迎新", "岁末辞旧，宜保暖早歇、清润护胃；忌熬夜贪凉"),
+    (3, 8): ("妇女节", "关爱女性健康，宜定期筛查、补铁养血；忌过度劳累"),
+    (3, 21): ("世界睡眠日", "优质睡眠是最好的补药，宜早睡静心；忌睡前刷屏"),
+    (4, 7): ("世界卫生日", "健康第一责任人，宜控盐控油、定期体检；忌久坐不动"),
+    (5, 1): ("五一劳动节", "假期劳逸结合，宜防晒补水、舒展颈肩；忌暴饮暴食"),
+    (6, 1): ("儿童节", "守护儿童成长，宜户外运动、均衡营养；忌贪食冷饮"),
+    (9, 29): ("世界心脏日", "护心从日常做起，宜有氧运动、监测血压；忌情绪激动"),
+    (10, 1): ("国庆佳节", "欢度国庆，宜规律服药、清淡饮食；忌生冷混杂"),
+    (11, 14): ("世界糖尿病日", "科学控糖，宜粗细搭配、餐后散步；忌高糖高脂"),
+    (12, 25): ("圣诞冬日", "岁末聚会增多，宜防风保暖、温茶消食；忌贪杯受寒"),
 }
 
-# 2026-2027 中国传统农历节日精确公历映射 (年, 月, 日)
+# 2026-2027 中国传统农历节日精确公历映射
 LUNAR_FESTIVALS = {
-    (2026, 2, 16): ("除夕", "中国传统节日", "辞旧迎新守岁夜，年夜饭丰盛切忌过饱过油，慢病人群勿忘按时服药，守岁量力而行，阖家安康！"),
-    (2026, 2, 17): ("春节", "中国传统节日", "恭贺新春！春节走亲访友注意防寒防流感，饮食荤素搭配，可饮山楂陈皮茶解腻消食，祝您马年健康顺遂！"),
-    (2026, 3, 3): ("元宵节", "中国传统节日", "元宵佳节团圆夜！汤圆糯米粘滞、糖油偏高，老人、儿童及控糖人群建议浅尝辄止（2-4颗），搭配温茶助消化。"),
-    (2026, 6, 19): ("端午节", "中国传统节日", "端午安康！挂艾草、佩香囊有助芳香辟秽；粽子宜热食、忌与冰饮同吃，胃肠偏弱者建议选择清淡小粽。"),
-    (2026, 8, 19): ("七夕节", "中国传统节日", "佳节良宵，愿身心皆安。夏末初秋注意早晚防凉，与家人伴侣共进清淡晚膳，保持愉悦平和好心态。"),
-    (2026, 9, 25): ("中秋节", "中国传统节日", "但愿人长久，千里共婵娟！月饼高糖高脂，建议切块分享、搭配普洱或绿茶解腻，秋夜赏月记得添衣防露寒。"),
-    (2026, 10, 18): ("重阳节", "中国传统节日", "九九重阳敬老安康！登高赏秋量力而行、护好膝关节，秋燥时节多陪长辈饮温润菊花茶、监测血压变化。"),
-    (2027, 1, 15): ("腊八节", "中国传统节日", "过了腊八就是年！一碗热腾腾的腊八粥温补脾胃、益气养血，控糖人群可适当增加杂豆燕麦比例、不额外加糖。"),
-    (2027, 2, 5): ("除夕", "中国传统节日", "除夕团圆夜，饮食有节、起居有常，切忌贪杯熬夜，愿您与家人平安健康迎新春！"),
-    (2027, 2, 6): ("春节", "中国传统节日", "新春大吉！节日期间规律作息、适度散步，防范冬春季呼吸道传染病，祝全家安康！"),
-    (2027, 2, 20): ("元宵节", "中国传统节日", "元宵佳节快乐！汤圆美味但难消化，建议白天食用、细嚼慢咽，搭配蔬菜水果更均衡。"),
+    (2026, 2, 16): ("除夕守岁", "辞旧迎新，宜年夜饭七分饱、按时服药；忌通宵熬夜"),
+    (2026, 2, 17): ("春节新春", "恭贺新春，宜防寒防流感、山楂陈皮解腻；忌暴饮暴食"),
+    (2026, 3, 3): ("元宵佳节", "团圆佳节，宜汤圆浅尝、搭配温茶；忌睡前过饱"),
+    (2026, 6, 19): ("端午安康", "挂艾辟秽，宜热食清淡小粽；忌粽子配冰饮"),
+    (2026, 8, 19): ("七夕佳节", "夏末初秋，宜晚间防凉、清淡晚膳；忌贪凉受风"),
+    (2026, 9, 25): ("中秋团圆", "千里共婵娟，宜月饼切块配绿茶；忌高糖过量"),
+    (2026, 10, 18): ("重阳敬老", "登高赏秋，宜护膝量力、饮菊花茶；忌受寒着凉"),
+    (2027, 1, 15): ("腊八迎春", "温补脾胃，宜热食杂粮腊八粥；忌额外多糖"),
+    (2027, 2, 5): ("除夕守岁", "阖家团圆，宜饮食有节、温暖守岁；忌贪杯熬夜"),
+    (2027, 2, 6): ("春节新春", "新春大吉，宜规律作息、防呼吸道感染；忌劳累受凉"),
+    (2027, 2, 20): ("元宵佳节", "团圆佳节，宜汤圆浅尝、搭配温茶；忌睡前过饱"),
+    (2027, 6, 9): ("端午安康", "挂艾辟秽，宜热食清淡小粽；忌粽子配冰饮"),
+    (2027, 8, 8): ("七夕佳节", "夏末初秋，宜晚间防凉、清淡晚膳；忌贪凉受风"),
+    (2027, 9, 15): ("中秋团圆", "千里共婵娟，宜月饼切块配绿茶；忌高糖过量"),
+    (2027, 10, 8): ("重阳敬老", "登高赏秋，宜护膝量力、饮菊花茶；忌受寒着凉"),
 }
 
 
-def get_calendar_context(now):
-    """计算当前节气与节日特别策划（中国节日为主，国际节日为辅，节气必有）"""
-    y, m, d = now.year, now.month, now.day
-    md = (m, d)
-
-    # 1. 查找当前所处节气 & 是否正好轮到节气当天（前后1天内均触发节气特辑）
+def get_calendar_context(target_dt):
+    """按目标发布日期（次日）计算节气与节日特别主题"""
+    y, m, d = target_dt.year, target_dt.month, target_dt.day
     current_term = SOLAR_TERMS[-1]
     exact_term = None
     for term_md, name, tip in SOLAR_TERMS:
         term_dt = datetime.date(y, term_md[0], term_md[1])
-        diff = (now.date() - term_dt).days
+        diff = (target_dt.date() - term_dt).days
         if diff >= 0:
             current_term = (term_md, name, tip)
         if abs(diff) <= 1:
-            exact_term = (name, tip, diff)
+            exact_term = (name, tip)
 
-    # 2. 查找节日（优先中国农历大节，其次公历中国/国际节日）
-    fest_info = LUNAR_FESTIVALS.get((y, m, d)) or FESTIVALS.get(md)
-
-    special = None
-    if fest_info:
-        fname, ftype, fbody = fest_info
-        special = {
-            "title": f"🎊 【{fname} · 特别健康策划】",
-            "tag": ftype,
-            "body": fbody,
-            "name": fname,
-        }
+    fest = LUNAR_FESTIVALS.get((y, m, d)) or FESTIVALS.get((m, d))
+    if fest:
+        theme_name, theme_yiji = fest
     elif exact_term:
-        tname, ttip, diff = exact_term
-        prefix = "今日节气" if diff == 0 else ("明日节气" if diff == -1 else "节气特辑")
-        special = {
-            "title": f"🌿 【二十四节气 · {tname}养生特辑】",
-            "tag": prefix,
-            "body": ttip,
-            "name": tname,
-        }
+        theme_name, theme_yiji = f"{exact_term[0]}节气", exact_term[1]
+    else:
+        theme_name, theme_yiji = f"{current_term[1]}养生", current_term[2]
 
     return {
-        "current_term_name": current_term[1],
-        "current_term_tip": current_term[2],
-        "special": special,
+        "term_name": current_term[1],
+        "term_tip": current_term[2],
+        "theme_name": theme_name,
+        "theme_yiji": theme_yiji,
+        "has_special": bool(fest or exact_term),
     }
 
 
@@ -160,7 +147,6 @@ def fetch_news(queries, limit=18):
                     title = raw_title
                     source = entry.get("source", {}).get("title", "上海医疗资讯")
                 summary = BeautifulSoup(entry.get("summary", ""), "html.parser").get_text().strip()
-                # 清理摘要里重复的标题与媒体名
                 summary = summary.replace(title, "").replace(source, "").strip(" -·|")
                 link = entry.get("link", "")
                 if title and title not in seen:
@@ -173,7 +159,6 @@ def fetch_news(queries, limit=18):
                     })
         except Exception as e:
             print(f"Google News 抓取失败 ({q}): {e}")
-
     print(f"✅ 本次共抓取到 {len(items)} 条真实上海医疗资讯")
     return items[:limit]
 
@@ -181,13 +166,11 @@ def fetch_news(queries, limit=18):
 def download_valid_image(url):
     if not url or not url.startswith("http"):
         return None
-    bad_hosts = ("gstatic.com", "googleusercontent.com", "google.com")
-    if any(h in url for h in bad_hosts):
+    if any(h in url for h in ("gstatic.com", "googleusercontent.com", "google.com")):
         return None
     try:
         r = requests.get(url, headers=HEADERS, timeout=12)
-        ctype = r.headers.get("Content-Type", "").lower()
-        if r.status_code == 200 and "image" in ctype and len(r.content) > 12000:
+        if r.status_code == 200 and "image" in r.headers.get("Content-Type", "").lower() and len(r.content) > 12000:
             return r.content
     except Exception:
         pass
@@ -218,28 +201,13 @@ def fetch_bing_cn_image(query, aspect="wide"):
     url = f"https://cn.bing.com/images/search?q={urllib.parse.quote(query)}&qft={urllib.parse.quote(qft)}&form=HDRSC2"
     try:
         r = requests.get(url, headers=HEADERS, timeout=12)
-        murls = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text)
-        if not murls:
-            murls = re.findall(r'"murl":"(https?://[^"]+?)"', r.text)
+        murls = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text) or re.findall(r'"murl":"(https?://[^"]+?)"', r.text)
         candidates = murls[:10]
         random.shuffle(candidates)
         for img_url in candidates[:5]:
             img = download_valid_image(img_url)
             if img:
-                print(f"🖼️ 必应中国抓图成功: {query}")
                 return img
-    except Exception as e:
-        print(f"必应中国抓图失败 ({query}): {e}")
-    return None
-
-
-def fetch_bing_cn_wallpaper():
-    try:
-        url = "https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN"
-        imgs = requests.get(url, headers=HEADERS, timeout=10).json().get("images", [])
-        if imgs:
-            img_url = "https://cn.bing.com" + random.choice(imgs)["url"]
-            return download_valid_image(img_url)
     except Exception:
         pass
     return None
@@ -249,26 +217,14 @@ def prepare_images(data, raw_items, day_index):
     web_imgs, data_uri_imgs = {}, {}
     os.makedirs("docs/assets", exist_ok=True)
 
-    s1_bytes = (
-        fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall")
-        or fetch_bing_cn_wallpaper()
-    )
-
-    s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 临床医生")
+    s1_bytes = fetch_bing_cn_image(random.choice(CN_SCENERY_KEYWORDS), aspect="tall")
+    s2_title = (data.get("sec2") or [{}])[0].get("title", "上海三甲医院 微创手术")
     s2_link = raw_items[1]["link"] if len(raw_items) > 1 else ""
-    s2_bytes = (
-        fetch_article_og_image(s2_link)
-        or fetch_bing_cn_image(s2_title, aspect="wide")
-        or fetch_bing_cn_image("上海 三甲医院 医生 手术室 实景", aspect="wide")
-    )
+    s2_bytes = fetch_article_og_image(s2_link) or fetch_bing_cn_image(s2_title, aspect="wide") or fetch_bing_cn_image("中国 医院 手术室 医生 实景", aspect="wide")
 
-    s3_title = data.get("sec3", {}).get("lead", {}).get("title", "上海医院 医学科研 实验室")
+    s3_title = data.get("sec3", {}).get("lead", {}).get("title", "中国 医学科研 实验室")
     s3_link = raw_items[4]["link"] if len(raw_items) > 4 else ""
-    s3_bytes = (
-        fetch_article_og_image(s3_link)
-        or fetch_bing_cn_image(s3_title, aspect="tall")
-        or fetch_bing_cn_image("中国 医学科研 医生 临床研究", aspect="tall")
-    )
+    s3_bytes = fetch_article_og_image(s3_link) or fetch_bing_cn_image(s3_title, aspect="tall") or fetch_bing_cn_image("医学研究 显微镜 实验室 医生", aspect="tall")
 
     for key, img_bytes in [("sec1", s1_bytes), ("sec2", s2_bytes), ("sec3", s3_bytes)]:
         if img_bytes:
@@ -280,148 +236,11 @@ def prepare_images(data, raw_items, day_index):
         else:
             web_imgs[key] = ""
             data_uri_imgs[key] = ""
-
     return web_imgs, data_uri_imgs
 
 
-def build_fallback(cfg, raw_items, date_info, cal_ctx):
-    def get_item(idx, default_title, min_desc):
-        if idx < len(raw_items):
-            r = raw_items[idx]
-            body = r["summary"] if len(r["summary"]) > 28 else f"据{r['source']}报道，{r['title']}。{min_desc}"
-            return {"title": r["title"][:32], "body": body[:95], "source": r["source"], "tags": ["沪医动态"]}
-        return {"title": default_title, "body": min_desc, "source": "上海卫健", "tags": ["健康资讯"]}
-
-    term_name = cal_ctx["current_term_name"]
-    term_tip = cal_ctx["current_term_tip"]
-
-    return {
-        "masthead": cfg["masthead"],
-        "edition": cfg["edition"],
-        "solar_badge": f"{term_name}时令",
-        "issue_no": f"第 {date_info['day_of_year']:03d} 期",
-        "almanac_title": f"【{term_name} · 养生历】",
-        "date_line": date_info["date_line"],
-        "lunar_date": f"当前节气：{term_name}",
-        "yiji": "宜：顺时调养 规律作息\n忌：熬夜劳累 贪凉受风",
-        "ribbon": f"{date_info['cn_date']} · {cfg['subtitle']}",
-        "festival_special": cal_ctx["special"] or {},
-        "sec1": {
-            "title": get_item(0, "沪上三甲医院发布近期健康防病提示", "")["title"],
-            "body": get_item(0, "", "建议市民关注本地医疗资源布局与便民就医政策，结合季节变化做好日常健康防护。")["body"],
-            "source": get_item(0, "", "")["source"],
-            "tips_title": f"【{term_name}防护与起居指南】",
-            "tips": [
-                "① 起居有常：顺应节气早睡晚起，重点护好头颈、腰腹与足底；",
-                "② 膳食均衡：温热易消化为主，少油少盐，适量补充优质蛋白；",
-                "③ 适度运动：待阳光充足时户外散步 20-30 分钟，微汗即止；",
-                "④ 慢病监测：高血压、糖尿病等群体按时服药，留意指标波动。"
-            ],
-            "tags": ["防病提醒", f"{term_name}养生", "健康上海"],
-            "sidebar": {
-                "title": "市疾控中心近期家庭防护要点",
-                "points": [
-                    "重点人群按建议及时接种季节性疫苗，降低重症风险；",
-                    "室内每日开窗通风 2-3 次，每次 20 分钟保持空气流通；",
-                    "勤洗手、注意饮食卫生，出现持续发热或不适及时就医。"
-                ],
-                "source": "上海市疾控中心"
-            }
-        },
-        "sec2": [
-            get_item(1, "三甲医院微创新技术动态", "该项进展将进一步提升沪上疑难杂症诊疗效率，为患者带来更精准、微创的临床获益。"),
-            get_item(2, "智慧医疗与便民服务升级", "通过多院区联动与数字化升级，助力市民就近享受同质化的优质三甲医疗服务。"),
-            get_item(3, "重点专科诊疗新进展", "上海各大三甲医院持续推进重点专科建设，在临床规范化诊疗与患者康复管理方面不断突破。")
-        ],
-        "sec3": {
-            "lead": get_item(4, "上海临床研究最新成果发布", "上海临床科研团队依托多中心协作优势，持续推动医学前沿成果向临床一线转化落地。"),
-            "cols": [
-                get_item(5, "前沿突破一", "聚焦临床痛点与创新诊疗方案，为业内提供重要循证参考。"),
-                get_item(6, "前沿突破二", "完善区域医疗资源配置，提升疑难重症救治与康复水平。"),
-                get_item(7, "前沿突破三", "探索多元化医疗服务模式，兼顾专业质量与患者就医体验。")
-            ]
-        },
-        "sec4_wellness": [
-            {
-                "tag": f"{term_name} · 岁时调养",
-                "title": f"{term_name}时节顺时养生要点",
-                "body": term_tip
-            },
-            {
-                "tag": "食疗 · 时令茶饮",
-                "title": "陈皮红枣山药温润方",
-                "body": "取山药半根、红枣 3 颗、陈皮 3 克煮粥或代茶饮，健脾益气、温中散寒，老少皆宜（控糖人群可减红枣）。"
-            },
-            {
-                "tag": "经络 · 居家微运动",
-                "title": "睡前揉按涌泉与足三里",
-                "body": "晚间温水泡脚 15 分钟后，搓热掌心揉按足底涌泉穴与膝下足三里各 2 分钟，有助引火归元、改善睡眠质量。"
-            }
-        ],
-        "footer_note": cfg["footer_note"]
-    }
-
-
-def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
-    fallback = build_fallback(cfg, raw_items, date_info, cal_ctx)
-    if not LLM_API_KEY or not raw_items:
-        print("⚠️ 未检测到 LLM_API_KEY，当前使用增强保底模式（建议在 Secrets 配置免费 Gemini Key 以获得更丰富专业的文章内容）")
-        return fallback
-
-    special_hint = ""
-    if cal_ctx["special"]:
-        special_hint = f"特别注意：今日涉及重要节点【{cal_ctx['special']['name']}】，请务必在 festival_special 中写出应景、温暖且有实用价值的节日/节气特别健康内容！"
-
-    prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。今天是 {date_info['date_line']}，当前节气为【{cal_ctx['current_term_name']}】。
-{special_hint}
-核心采编风格：{cfg['editorial_style']}
-重要要求：内容要饱满充实、有干货、不空洞，避免直接重复标题！
-请从以下原始资讯中去重精选，严格按下方 JSON 结构输出（不要输出 Markdown 代码块）：
-{{
-  "almanac_title": "【{cal_ctx['current_term_name']} · 养生历】",
-  "lunar_date": "写明当天的农历日期与节气",
-  "yiji": "宜：6-10字\\n忌：6-10字",
-  "festival_special": {{
-    "title": "若有节日或节气则填如【🎊 元旦 · 特别健康策划】，否则留空字符串",
-    "tag": "中国传统节日 / 法定节日 / 二十四节气 / 国际节日",
-    "body": "60-90字应景的节日/节气健康特别提醒与祝福（无节日/节气时留空）"
-  }},
-  "sec1": {{
-    "title": "16-24字市民健康主标题（通俗易懂）",
-    "body": "80-110字充实正文（讲清背景、重点人群与实用动作）",
-    "source": "精简来源",
-    "tips_title": "【{cal_ctx['current_term_name']}防护与起居指南】",
-    "tips": ["① ...", "② ...", "③ ...", "④ ..."],
-    "tags": ["4字标签1", "4字标签2", "4字标签3"],
-    "sidebar": {{
-      "title": "14-20字疾控/家庭防护标题",
-      "points": ["要点1（22字内）", "要点2（22字内）", "要点3（22字内）"],
-      "source": "上海市疾控中心"
-    }}
-  }},
-  "sec2": [
-    {{"title": "16-24字临床技术头条", "body": "75-100字（专业术式/亮点 + 患者实际获益）", "source": "医院/媒体名", "tags": ["专业标签", "大众标签"]}},
-    {{"title": "14-22字医院动态次条", "body": "65-85字（专业亮点 + 就医便利）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}},
-    {{"title": "18-28字重磅通栏标题", "body": "80-110字（兼顾临床价值与大众通俗解读）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}}
-  ],
-  "sec3": {{
-    "lead": {{"title": "18-28字前沿研究头条", "body": "80-110字（保留核心数据/团队 + 临床意义）", "source": "医院/媒体名"}},
-    "cols": [
-      {{"title": "12-18字短题1", "body": "55-70字（专业干货+临床意义）", "source": "来源1"}},
-      {{"title": "12-18字短题2", "body": "55-70字（专业干货+临床意义）", "source": "来源2"}},
-      {{"title": "12-18字短题3", "body": "55-70字（专业干货+临床意义）", "source": "来源3"}}
-    ]
-  }},
-  "sec4_wellness": [
-    {{"tag": "{cal_ctx['current_term_name']} · 岁时调养", "title": "10-14字标题", "body": "50-65字当季中医起居与情志调养建议"}},
-    {{"tag": "食疗 · 时令茶饮", "title": "10-14字食疗方名", "body": "50-65字具体食材、做法与功效，注明禁忌人群"}},
-    {{"tag": "经络 · 居家微运动", "title": "10-14字穴位或动作名", "body": "50-65字居家可做的穴位按揉或导引动作"}}
-  ]
-}}
-
-原始资讯：
-{json.dumps(raw_items, ensure_ascii=False)}"""
-
+def call_llm_raw(prompt):
+    """兼容 OpenAI 格式接口与 Google Gemini 原生 REST 接口"""
     try:
         client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
         resp = client.chat.completions.create(
@@ -429,16 +248,147 @@ def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
             messages=[{"role": "user", "content": prompt}],
             temperature=0.35,
         )
-        text = resp.choices[0].message.content.strip()
+        return resp.choices[0].message.content.strip()
+    except Exception as e1:
+        print(f"OpenAI 兼容接口调用失败: {e1}")
+
+    if "generativelanguage" in LLM_BASE_URL or LLM_MODEL.startswith("gemini"):
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent?key={LLM_API_KEY}"
+            r = requests.post(
+                url,
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=45,
+            )
+            r.raise_for_status()
+            data = r.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception as e2:
+            print(f"Gemini 原生接口调用也失败: {e2}")
+    return None
+
+
+def build_fallback(cfg, raw_items, date_info, cal_ctx):
+    def get_item(idx, default_title, desc):
+        if idx < len(raw_items):
+            r = raw_items[idx]
+            body = r["summary"] if len(r["summary"]) > 26 else desc
+            return {"title": r["title"][:28], "body": body[:82], "source": r["source"], "tags": ["沪医动态"]}
+        return {"title": default_title, "body": desc, "source": "上海卫健", "tags": ["健康资讯"]}
+
+    theme = cal_ctx["theme_name"]
+    term = cal_ctx["term_name"]
+    banner_suffix = f" · {theme}特辑" if cal_ctx["has_special"] else f" · {term}养生"
+
+    return {
+        "masthead": cfg["masthead"],
+        "edition": cfg["edition"],
+        "solar_badge": f"{term}时令",
+        "almanac_title": f"【{theme} · 万年历】",
+        "date_line": date_info["date_line"],
+        "lunar_date": f"当前节气：{term}",
+        "yiji": cal_ctx["theme_yiji"].replace("；", "\n"),
+        "ribbon": f"{date_info['cn_date']} · {cfg['subtitle']}",
+        "sec1_banner": f"【民生健康 · 01 今日健康与防病提示{banner_suffix}】",
+        "sec1": {
+            "title": get_item(0, "沪上各大三甲医院发布近期健康防病暖心提示", "")["title"],
+            "body": get_item(0, "", f"正值{theme}之际，沪上各大三甲医院提醒市民留意气温变化，慢病及老年群体做好保暖与规律服药，出现不适及时就医。")["body"],
+            "source": get_item(0, "", "")["source"],
+            "tips_title": f"【养生小贴士 · {theme}指南】",
+            "tips": [
+                f"① 时令调养：{cal_ctx['term_tip']}",
+                "② 食疗茶饮：可饮陈皮红枣山药汤或温热姜枣茶，健脾温中；",
+                "③ 起居作息：早睡晚起护好头颈足底，睡前温水泡脚助眠；",
+                "④ 情志运动：午后阳光充足时散步20分钟，保持心情舒畅。"
+            ],
+            "tags": ["防寒保暖", f"{term}养生", "起居调摄"],
+            "sidebar": {
+                "title": "市疾控中心近期家庭防护指南",
+                "points": [
+                    "重点人群及时接种季节性疫苗；",
+                    "室内每日开窗通风2-3次，每次20分钟；",
+                    "饭前便后流动水洗手，饮食彻底煮熟。"
+                ],
+                "source": "上海市疾控中心"
+            }
+        },
+        "sec2": [
+            get_item(1, "三甲医院微创新技术临床落地", "临床团队依托微创与智能化技术，显著缩小手术切口，帮助患者术后更快平稳恢复。"),
+            get_item(2, "智慧医疗与便民服务升级", "多院区联动推进同质化诊疗与线上便民服务，让市民在家门口享受优质三甲医疗资源。"),
+            get_item(3, "重点专科诊疗新进展", "沪上重点专科持续深化精准诊疗与多学科协作，进一步提升疑难重症救治效率与患者就医体验。")
+        ],
+        "sec3": {
+            "lead": get_item(4, "上海临床研究最新多中心成果发布", "上海临床科研团队在权威医学期刊发表最新成果，为提升高危患者诊疗成功率提供重要循证方案。"),
+            "cols": [
+                get_item(5, "临床创新突破一", "聚焦临床痛点优化微创方案，为业内提供中国临床实践参考。"),
+                get_item(6, "医疗服务模式创新", "探索智慧医疗与远程协同服务，兼顾专业质量与就医便利。"),
+                get_item(7, "学科建设前沿进展", "依托多中心临床协作优势，推动前沿成果加速向一线转化。")
+            ]
+        },
+        "footer_note": cfg["footer_note"]
+    }
+
+
+def curate_with_llm(cfg, raw_items, date_info, cal_ctx):
+    fallback = build_fallback(cfg, raw_items, date_info, cal_ctx)
+    if not LLM_API_KEY or not raw_items:
+        return fallback
+
+    theme = cal_ctx["theme_name"]
+    term = cal_ctx["term_name"]
+    banner_suffix = f" · {theme}特辑" if cal_ctx["has_special"] else f" · {term}养生"
+
+    prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。本期早报发布日期是 {date_info['date_line']}，对应节点/节气：【{theme} / {term}】。
+核心采编风格：{cfg['editorial_style']}
+要求：文案必须精炼、有干货、绝不重复标题！版块一的4条【养生小贴士】必须包含“时令食疗/茶饮 + 起居护养 + 穴位/运动”，让普通人看了马上能用。
+严格输出纯 JSON（不要 Markdown 代码块）：
+{{
+  "almanac_title": "【{theme} · 万年历】",
+  "lunar_date": "写明 {date_info['cn_date']} 当天对应的农历日期（如 农历 丙午年冬月廿三）",
+  "yiji": "宜：6-10字\\n忌：6-10字",
+  "sec1_banner": "【民生健康 · 01 今日健康与防病提示{banner_suffix}】",
+  "sec1": {{
+    "title": "16-24字市民健康主标题（结合当季或节日）",
+    "body": "65-85字充实正文（通俗实用，含重点人群提醒）",
+    "source": "精简来源",
+    "tips_title": "【养生小贴士 · {theme}指南】",
+    "tips": ["① 起居：...", "② 食疗：...", "③ 护养：...", "④ 情志：..."],
+    "tags": ["4字标签1", "4字标签2", "4字标签3"],
+    "sidebar": {{
+      "title": "14-20字疾控/家庭防护标题",
+      "points": ["要点1（20字内）", "要点2（20字内）", "要点3（20字内）"],
+      "source": "上海市疾控中心"
+    }}
+  }},
+  "sec2": [
+    {{"title": "16-22字临床技术头条", "body": "60-78字（专业术式 + 患者实际获益）", "source": "医院/媒体名", "tags": ["专业标签", "大众标签"]}},
+    {{"title": "14-20字医院动态次条", "body": "55-72字（专业亮点 + 就医便利）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}},
+    {{"title": "18-26字重磅通栏标题", "body": "65-85字（兼顾临床价值与通俗解读）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}}
+  ],
+  "sec3": {{
+    "lead": {{"title": "18-26字前沿研究头条", "body": "65-85字（保留核心数据/团队 + 临床意义）", "source": "医院/媒体名"}},
+    "cols": [
+      {{"title": "12-16字短题1", "body": "45-60字（专业干货+意义）", "source": "来源1"}},
+      {{"title": "12-16字短题2", "body": "45-60字（专业干货+意义）", "source": "来源2"}},
+      {{"title": "12-16字短题3", "body": "45-60字（专业干货+意义）", "source": "来源3"}}
+    ]
+  }}
+}}
+
+原始资讯：
+{json.dumps(raw_items, ensure_ascii=False)}"""
+
+    text = call_llm_raw(prompt)
+    if not text:
+        return fallback
+    try:
         text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         parsed = json.loads(text)
-        # 如果日历引擎判定今日有节日/节气，而模型漏填，则用引擎自带的兜底
-        if cal_ctx["special"] and not (parsed.get("festival_special") or {}).get("title"):
-            parsed["festival_special"] = cal_ctx["special"]
         fallback.update(parsed)
+        print("✅ 大模型精炼排版成功！")
         return fallback
     except Exception as e:
-        print(f"LLM 填版失败，使用增强保底排版: {e}")
+        print(f"LLM JSON 解析失败: {e}")
         return fallback
 
 
@@ -461,7 +411,7 @@ def render_newspaper(data, raw_items, day_index, out_png="daily_card.png"):
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 780, "height": 1280}, device_scale_factor=2)
+        page = browser.new_page(viewport={"width": 780, "height": 1100}, device_scale_factor=2)
         page.set_content(html, wait_until="load")
         page.locator("#newspaper").screenshot(path=out_png)
         if os.path.getsize(out_png) > 1_900_000:
@@ -503,16 +453,17 @@ def push_to_wecom(img_path, date_str):
 
 if __name__ == "__main__":
     tz_cn = datetime.timezone(datetime.timedelta(hours=8))
-    now = datetime.datetime.now(tz_cn)
+    # 每晚定时生成的是「第二天（明天）」的早报内容
+    target_dt = datetime.datetime.now(tz_cn) + datetime.timedelta(days=1)
     weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
-    cn_date = f"{now.year}年{now.month}月{now.day}日"
+    cn_date = f"{target_dt.year}年{target_dt.month}月{target_dt.day}日"
     date_info = {
         "cn_date": cn_date,
-        "date_line": f"{cn_date} {weekdays[now.weekday()]}",
-        "day_of_year": now.timetuple().tm_yday,
+        "date_line": f"{cn_date} {weekdays[target_dt.weekday()]}",
+        "day_of_year": target_dt.timetuple().tm_yday,
     }
 
-    cal_ctx = get_calendar_context(now)
+    cal_ctx = get_calendar_context(target_dt)
     cfg = load_config()
     raw = fetch_news(cfg["search_queries"])
     data = curate_with_llm(cfg, raw, date_info, cal_ctx)
