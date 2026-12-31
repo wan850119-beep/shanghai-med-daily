@@ -1,7 +1,10 @@
 import base64
+import copy
 import datetime
+import glob
 import hashlib
 import json
+import mimetypes
 import os
 import shutil
 import urllib.parse
@@ -23,31 +26,65 @@ def load_config():
         return json.load(f)
 
 
-def fetch_news(queries, limit=16):
+def fetch_news(queries, limit=18):
+    """使用 Google News 中文区 RSS（GitHub 海外节点稳定可达）抓取真实上海医疗新闻"""
     items, seen = [], set()
-    headers = {"User-Agent": "Mozilla/5.0"}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
     for q in queries:
-        rss_url = f"https://www.bing.com/news/search?q={urllib.parse.quote(q)}&format=rss&mkt=zh-CN"
+        rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
         try:
             resp = requests.get(rss_url, headers=headers, timeout=15)
             feed = feedparser.parse(resp.text)
             for entry in feed.entries[:8]:
-                title = BeautifulSoup(entry.get("title", ""), "html.parser").get_text().strip()
+                raw_title = BeautifulSoup(entry.get("title", ""), "html.parser").get_text().strip()
+                # Google News 标题常带 " - 媒体名"，拆出来作为来源
+                if " - " in raw_title:
+                    title, source = raw_title.rsplit(" - ", 1)
+                else:
+                    title = raw_title
+                    source = entry.get("source", {}).get("title", "上海医疗资讯")
                 summary = BeautifulSoup(entry.get("summary", ""), "html.parser").get_text().strip()
-                source = entry.get("source", {}).get("title", "上海医疗资讯")
                 if title and title not in seen:
                     seen.add(title)
-                    items.append({"title": title, "summary": summary[:200], "source": source})
+                    items.append({"title": title.strip(), "summary": summary[:180], "source": source.strip()})
         except Exception as e:
-            print(f"抓取失败 ({q}): {e}")
+            print(f"Google News 抓取失败 ({q}): {e}")
+
+    print(f"✅ 本次共抓取到 {len(items)} 条真实上海医疗资讯")
     return items[:limit]
+
+
+def pick_local_images(day_index):
+    """自动扫描 assets/ 目录下的 sec1* / sec2* / sec3* 图片并按日期轮换"""
+    web_imgs, data_uri_imgs = {}, {}
+    os.makedirs("docs/assets", exist_ok=True)
+    for key in ["sec1", "sec2", "sec3"]:
+        matches = sorted(
+            f for f in glob.glob(f"assets/{key}*")
+            if os.path.splitext(f)[1].lower() in {".jpg", ".jpeg", ".png", ".webp"}
+        )
+        if not matches:
+            web_imgs[key] = ""
+            data_uri_imgs[key] = ""
+            continue
+        chosen = matches[day_index % len(matches)]
+        filename = os.path.basename(chosen)
+        shutil.copyfile(chosen, os.path.join("docs/assets", filename))
+        web_imgs[key] = f"./assets/{filename}"
+        mime = mimetypes.guess_type(chosen)[0] or "image/jpeg"
+        with open(chosen, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("utf-8")
+        data_uri_imgs[key] = f"data:{mime};base64,{b64}"
+    return web_imgs, data_uri_imgs
 
 
 def build_fallback(cfg, raw_items, date_info):
     def get_item(idx, default_title):
         if idx < len(raw_items):
             r = raw_items[idx]
-            return {"title": r["title"][:28], "body": r["summary"][:80], "source": r["source"], "tags": ["沪医动态"]}
+            body = r["summary"] if len(r["summary"]) > 20 else f"关注{r['source']}最新发布的上海医疗健康与临床进展详情。"
+            return {"title": r["title"][:28], "body": body[:75], "source": r["source"], "tags": ["沪医动态"]}
         return {"title": default_title, "body": "详见上海各大三甲医院及卫健委官方最新通知。", "source": "上海卫健", "tags": ["健康资讯"]}
 
     return {
@@ -95,36 +132,36 @@ def curate_with_llm(cfg, raw_items, date_info):
         return fallback
 
     prompt = f"""你是《{cfg['masthead']}·{cfg['edition']}》主编。今天是 {date_info['date_line']}。
-风格要求：{cfg['editorial_style']}
+核心采编风格：{cfg['editorial_style']}
 请从以下原始资讯中去重精选，严格按下方 JSON 结构输出（不要输出 Markdown 代码块，字数务必精炼防止撑破版面）：
 {{
   "almanac_title": "【当季主题 · 万年历】",
-  "lunar_date": "根据公历推算或写当季农历/节气",
+  "lunar_date": "根据公历写当季农历或节气",
   "yiji": "宜：6-10字\\n忌：6-10字",
   "sec1": {{
-    "title": "16-24字民生健康主标题",
-    "body": "70-95字正文",
+    "title": "16-24字市民健康主标题（通俗易懂）",
+    "body": "60-80字正文（讲清重点人群与实用动作）",
     "source": "精简来源",
     "tips_title": "【养生小贴士 · 当季指南】",
     "tips": ["① ...", "② ...", "③ ...", "④ ..."],
     "tags": ["4字标签1", "4字标签2", "4字标签3"],
     "sidebar": {{
-      "title": "14-20字侧栏防病标题",
-      "points": ["要点1（20字内）", "要点2（20字内）", "要点3（20字内）"],
+      "title": "14-20字疾控/家庭防护标题",
+      "points": ["要点1（18字内）", "要点2（18字内）", "要点3（18字内）"],
       "source": "上海市疾控中心"
     }}
   }},
   "sec2": [
-    {{"title": "16-22字重磅标题1", "body": "60-80字", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}},
-    {{"title": "16-22字重磅标题2", "body": "55-75字", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}},
-    {{"title": "18-26字重磅标题3", "body": "65-90字", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}}
+    {{"title": "16-22字临床技术头条", "body": "55-75字（专业术式+患者实际获益）", "source": "医院/媒体名", "tags": ["专业标签", "大众标签"]}},
+    {{"title": "14-20字医院动态次条", "body": "50-68字（专业亮点+就医便利）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}},
+    {{"title": "18-26字重磅通栏标题", "body": "60-85字（兼顾临床价值与通俗解读）", "source": "医院/媒体名", "tags": ["标签1", "标签2"]}}
   ],
   "sec3": {{
-    "lead": {{"title": "18-26字前沿头条", "body": "65-90字", "source": "医院/媒体名"}},
+    "lead": {{"title": "18-26字前沿研究头条", "body": "60-85字（保留核心数据/团队+临床意义）", "source": "医院/媒体名"}},
     "cols": [
-      {{"title": "12-18字短题1", "body": "45-60字", "source": "来源1"}},
-      {{"title": "12-18字短题2", "body": "45-60字", "source": "来源2"}},
-      {{"title": "12-18字短题3", "body": "45-60字", "source": "来源3"}}
+      {{"title": "12-16字短题1", "body": "40-55字（专业干货+意义）", "source": "来源1"}},
+      {{"title": "12-16字短题2", "body": "40-55字（专业干货+意义）", "source": "来源2"}},
+      {{"title": "12-16字短题3", "body": "40-55字（专业干货+意义）", "source": "来源3"}}
     ]
   }}
 }}
@@ -149,22 +186,28 @@ def curate_with_llm(cfg, raw_items, date_info):
         return fallback
 
 
-def render_newspaper(data, out_png="daily_card.png"):
-    # 同步到 docs/ 供 GitHub Pages（OPPO 手机微调页）读取
+def render_newspaper(data, day_index, out_png="daily_card.png"):
     os.makedirs("docs", exist_ok=True)
+    web_imgs, data_uri_imgs = pick_local_images(day_index)
+
+    # 写给 OPPO 手机微调页用的 data.json（使用相对路径图片）
+    web_data = copy.deepcopy(data)
+    web_data["images"] = web_imgs
     with open("docs/data.json", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(web_data, f, ensure_ascii=False, indent=2)
     shutil.copyfile("template.html", "docs/index.html")
 
+    # 写给 Playwright 本地截图用的 HTML（内嵌 base64 图片，100% 不裂图）
+    render_data = copy.deepcopy(data)
+    render_data["images"] = data_uri_imgs
     with open("template.html", "r", encoding="utf-8") as f:
         html = f.read()
-
-    inject = f"<script>window.__RENDER_MODE__ = true; window.__DAILY_DATA__ = {json.dumps(data, ensure_ascii=False)};</script>"
+    inject = f"<script>window.__RENDER_MODE__ = true; window.__DAILY_DATA__ = {json.dumps(render_data, ensure_ascii=False)};</script>"
     html = html.replace("</head>", inject + "</head>")
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 780, "height": 1100}, device_scale_factor=2)
+        page = browser.new_page(viewport={"width": 780, "height": 1150}, device_scale_factor=2)
         page.set_content(html, wait_until="load")
         page.locator("#newspaper").screenshot(path=out_png)
         if os.path.getsize(out_png) > 1_900_000:
@@ -190,7 +233,6 @@ def push_to_wecom(img_path, date_str):
     if resp.get("errcode") != 0:
         raise RuntimeError(f"图片推送失败: {resp}")
 
-    # 紧接着发送手机微调链接
     editor_url = PAGES_URL
     if not editor_url and os.environ.get("GITHUB_REPOSITORY"):
         owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
@@ -199,7 +241,7 @@ def push_to_wecom(img_path, date_str):
     if editor_url:
         md = (
             f"📰 **明日早报预览已送达（{date_str}）**\n"
-            f"> 满意请直接点上方图片存进手机相册；如需临时改字微调，点击下方链接在手机上直接改完保存：\n"
+            f"> 满意请直接保存上方图片；如需改字或替换相册照片，点下方链接在手机上直接微调：\n"
             f"👉 [点击进入 OPPO 手机在线微调页]({editor_url})"
         )
         requests.post(WEBHOOK_URL, json={"msgtype": "markdown", "markdown": {"content": md}}, timeout=15)
@@ -219,5 +261,5 @@ if __name__ == "__main__":
     cfg = load_config()
     raw = fetch_news(cfg["search_queries"])
     data = curate_with_llm(cfg, raw, date_info)
-    img_file = render_newspaper(data)
+    img_file = render_newspaper(data, now.timetuple().tm_yday)
     push_to_wecom(img_file, cn_date)
